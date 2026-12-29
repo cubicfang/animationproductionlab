@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>From Idea to Film — Animation Lab Overview</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2317151F'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23FF5A4E'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* === PALETTE (screening room) === */
+:root{
+  --stage-bg:#0d0c13; --slide-bg:#17151F; --card:#211E2E; --line:#3a3650;
+  --primary:#FF5A4E; --secondary:#FFC53D; --success:#6EE7B7;
+  --text:#F4F1EA; --dim:#bcb8cc;
+}
+
+/* === FIXED 16:9 STAGE (from frontend-slides viewport-base.css) === */
+html,body{ width:100%; height:100%; margin:0; overflow:hidden; background:var(--stage-bg); }
+.deck-viewport{ position:fixed; top:env(safe-area-inset-top); left:env(safe-area-inset-left); right:env(safe-area-inset-right); bottom:calc(68px + env(safe-area-inset-bottom)); overflow:hidden; background:var(--stage-bg); }
+.deck-stage{ position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; transform-origin:0 0; background:var(--slide-bg); }
+.slide{ position:absolute; inset:0; width:1920px; height:1080px; overflow:hidden; display:block; visibility:hidden; opacity:0; pointer-events:none; background:var(--slide-bg); }
+.slide.active{ visibility:visible; opacity:1; pointer-events:auto; z-index:1; transition:opacity .35s ease; }
+svg{ max-width:100%; max-height:100%; }
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{ animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+
+/* === BASE TYPE AND BUTTONS === */
+*{ box-sizing:border-box; }
+body{ color:var(--text); font-family:'Nunito Sans',system-ui,sans-serif; -webkit-tap-highlight-color:transparent; }
+h1,h2,h3,p{ margin:0; }
+h1,h2,h3,button{ font-family:'Baloo 2',system-ui,sans-serif; }
+button{ cursor:pointer; touch-action:manipulation; font-weight:800; font-size:36px; min-height:92px; padding:0 40px; border-radius:999px; border:3px solid var(--primary); background:var(--primary); color:#17151F; }
+/* 1. Action (red, raised): makes something happen. Sinks when pressed; fills up while its demo plays. */
+button{ box-shadow:0 9px 0 #a8342b; }
+button:active:not(:disabled){ transform:translateY(8px); box-shadow:0 1px 0 #a8342b; }
+button.playing{ background:linear-gradient(90deg, #C9443A calc(var(--p,0)*100%), #4f2024 0); border-color:#ff9a92; color:#fff; transform:translateY(8px); box-shadow:none; }
+/* 2. Helper (grey outline): start over, step, close */
+button.alt{ background:transparent; color:var(--text); border-color:#77728f; box-shadow:none; }
+button.alt:active{ background:#3a3650; transform:none; box-shadow:none; }
+/* 3. Pick one (joined bar with a round marker) */
+.choice{ display:inline-flex; border:3px solid #77728f; border-radius:20px; overflow:hidden; background:var(--card); }
+.choice button{ border:0; border-radius:0; background:transparent; color:var(--dim); box-shadow:none; padding:0 30px 0 26px; display:flex; align-items:center; gap:16px; }
+.choice button + button{ border-left:3px solid #77728f; }
+.choice button::before{ content:""; width:30px; height:30px; border-radius:50%; border:4px solid currentColor; flex:none; }
+.choice button.on{ background:rgba(255,197,61,.16); color:var(--secondary); }
+.choice button.on::before{ background:radial-gradient(circle, var(--secondary) 45%, transparent 50%); }
+.choice button:active:not(:disabled){ transform:none; box-shadow:none; background:#3a3650; }
+.choice button:focus-visible{ outline-offset:-8px; }
+/* 4. On/off switch */
+button.switch{ background:transparent; border-color:transparent; color:var(--text); box-shadow:none; padding:0; display:flex; align-items:center; gap:22px; }
+button.switch:active:not(:disabled){ transform:none; box-shadow:none; }
+button.switch i{ position:relative; width:124px; height:68px; border-radius:99px; background:#3a3650; border:3px solid #77728f; flex:none; }
+button.switch i::after{ content:""; position:absolute; left:5px; top:5px; width:52px; height:52px; border-radius:50%; background:var(--text); transition:left .2s ease; }
+button.switch.on i{ background:var(--success); border-color:var(--success); }
+button.switch.on i::after{ left:61px; background:#17151F; }
+button.switch b{ color:var(--dim); font-weight:700; }
+button.switch.on b{ color:var(--success); }
+button:disabled{ opacity:.35; cursor:default; }
+button:focus-visible, a:focus-visible, input:focus-visible{ outline:5px solid var(--success); outline-offset:4px; }
+.abs{ position:absolute; }
+h2{ position:absolute; left:100px; top:150px; font-size:88px; line-height:1.1; font-weight:800; }
+h2 em, h1 em{ font-style:normal; color:var(--secondary); }
+.caption{ position:absolute; left:100px; right:100px; bottom:36px; font-size:42px; line-height:1.35; color:var(--dim); }
+.row{ position:absolute; display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
+.panel{ background:var(--card); border-radius:28px; }
+
+.stack{ flex-direction:column; align-items:flex-start; flex-wrap:nowrap; gap:30px; }
+
+/* === STEP BAR (which production step is this slide about) === */
+.stepbar{ position:absolute; left:100px; right:100px; top:36px; display:flex; gap:14px; }
+.stepbar button{ flex:1; min-height:76px; padding:0; font:700 28px 'JetBrains Mono',monospace; border:2px solid var(--line); background:var(--card); color:var(--dim); box-shadow:none; }
+.stepbar button:active:not(:disabled), .frame:active:not(:disabled){ transform:none; box-shadow:none; border-color:var(--secondary); }
+.stepbar button.here{ border-color:var(--success); background:var(--success); color:#17151F; }
+
+/* === TITLE SLIDE === */
+.tag{ left:100px; top:64px; font:700 30px 'JetBrains Mono',monospace; color:var(--success); border:2px solid var(--success); border-radius:99px; padding:10px 28px; }
+h1{ position:absolute; left:100px; top:160px; font-size:180px; line-height:1; font-weight:800; }
+.sub{ position:absolute; left:104px; top:390px; font-size:46px; color:var(--dim); }
+.strip{ left:0; top:520px; width:1920px; height:450px; background:#000; border-top:30px dashed #2b2838; border-bottom:30px dashed #2b2838; }
+.frame{ position:absolute; top:35px; width:278px; height:320px; min-height:0; padding:0; border-radius:18px; border:3px solid var(--line); background:var(--card); color:var(--text); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; box-shadow:none; }
+.frame small{ font:700 28px 'JetBrains Mono',monospace; color:#8d89a3; }
+
+/* === CINEMA (full-slide film, opened from the first and last slides) === */
+.cinema{ position:absolute; inset:0; z-index:5; background:#000; visibility:hidden; }
+.cinema.open{ visibility:visible; }
+.cinema .screen{ position:absolute; left:160px; top:40px; width:1600px; height:900px; }
+.cinema .row{ left:0; right:0; bottom:24px; justify-content:center; }
+
+/* === FLIPBOOK === */
+.filmcells{ left:100px; top:750px; display:flex; gap:18px; }
+.filmcells div{ width:200px; border:4px solid var(--line); border-radius:14px; background:var(--card); }
+.filmcells div.here{ border-color:var(--secondary); }
+.filmcells svg{ display:block; width:100%; }
+
+/* === REVEAL CARDS === */
+.reveal{ opacity:.12; transition:opacity .4s ease, transform .4s ease; transform:translateY(24px); }
+.reveal.shown{ opacity:1; transform:none; }
+.mapcard{ position:absolute; width:540px; height:240px; padding:28px 34px; }
+.mapcard h3{ font-size:48px; }
+.mapcard b{ font:700 28px 'JetBrains Mono',monospace; color:var(--secondary); }
+.mapcard p{ font-size:32px; line-height:1.3; color:var(--dim); }
+.beat{ position:absolute; top:430px; width:540px; height:380px; padding:30px; text-align:center; }
+.beat h3{ font-size:46px; color:var(--secondary); }
+.beat p{ font-size:34px; color:var(--dim); line-height:1.3; }
+.line{ position:absolute; left:100px; width:720px; height:176px; padding:22px 30px; display:flex; align-items:center; font:500 32px/1.4 'JetBrains Mono',monospace; }
+.shot{ position:absolute; width:440px; height:250px; }
+.board{ position:absolute; left:900px; width:920px; height:176px; }
+.board .shot{ left:0; top:0; width:313px; height:176px; }
+.board p{ position:absolute; left:350px; top:36px; font-size:36px; line-height:1.4; color:var(--dim); }
+.board strong{ color:var(--secondary); }
+.shot svg{ width:100%; height:100%; display:block; }
+
+/* === SCENES === */
+.screen{ background:#2a2740; border-radius:28px; overflow:hidden; }
+.screen svg{ display:block; width:100%; height:100%; }
+.bar{ height:22px; border-radius:99px; background:var(--card); overflow:hidden; }
+.bar i{ display:block; height:100%; width:0; background:var(--success); }
+.note{ position:absolute; font-size:36px; line-height:1.4; color:var(--dim); }
+.note strong{ color:var(--text); }
+
+.shotname{ position:absolute; left:124px; top:322px; padding:8px 24px; border-radius:99px; background:#17151F; color:var(--secondary); font:700 30px 'JetBrains Mono',monospace; }
+
+/* === QUIZ === */
+.slot{ position:absolute; top:640px; width:270px; height:130px; border:3px dashed var(--line); border-radius:22px; font:800 40px 'Baloo 2'; display:flex; align-items:center; justify-content:center; }
+.slot.full{ border:3px solid var(--success); background:rgba(110,231,183,.14); }
+
+/* === DECK CONTROLS (outside the stage so they stay finger sized) === */
+.deck-controls{ position:fixed; left:0; right:0; bottom:0; height:calc(68px + env(safe-area-inset-bottom)); padding:0 12px env(safe-area-inset-bottom); display:flex; align-items:center; justify-content:center; gap:14px; z-index:10; background:#000; }
+.deck-controls button, .deck-controls a{ min-height:48px; font:700 17px 'Baloo 2',system-ui,sans-serif; padding:0 20px; border-radius:99px; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+.deck-controls a{ color:var(--dim); text-decoration:none; border:1px solid var(--line); }
+.deck-controls button{ background:var(--text); border:2px solid var(--text); color:#17151F; box-shadow:none; }
+.deck-controls #prev{ background:transparent; color:var(--text); }
+.deck-controls button:active:not(:disabled){ transform:scale(.94); box-shadow:none; background:var(--secondary); color:#17151F; }
+.deck-controls button:disabled{ opacity:.3; cursor:default; }
+#count{ font:700 16px 'JetBrains Mono',monospace; color:var(--dim); min-width:64px; text-align:center; white-space:nowrap; }
+.turn{ display:none; position:fixed; left:0; right:0; top:14px; text-align:center; font-size:17px; color:var(--secondary); z-index:10; }
+@media (orientation:portrait){ .turn{ display:block; } }
+/* Phones held sideways: controls move to a rail on the right, so slides use the full height */
+@media (orientation:landscape) and (max-height:500px){
+  .deck-viewport{ bottom:env(safe-area-inset-bottom); right:calc(84px + env(safe-area-inset-right)); }
+  .deck-controls{ left:auto; top:0; width:calc(84px + env(safe-area-inset-right)); height:auto; padding:6px calc(6px + env(safe-area-inset-right)) 6px 6px; flex-direction:column; gap:8px; }
+  .deck-controls button, .deck-controls a{ width:72px; padding:0; justify-content:center; font-size:15px; }
+  .deck-controls button{ min-height:64px; }
+  .deck-controls a span{ font-size:12px; white-space:normal; line-height:1.1; }
+  #next{ order:1; } #count{ order:2; } #prev{ order:3; } .deck-controls a{ order:4; }
+}
+@media (max-width:560px){ .deck-controls a span{ display:none; } .deck-controls{ gap:6px; } .deck-controls button{ padding:0 14px; } }
+</style>
+</head>
+<body>
+<div class="turn">↻ Turn your device sideways for bigger slides</div>
+<div class="deck-viewport" id="viewport">
+<div class="deck-stage" id="stage">
+
+<!-- ============ 1. TITLE ============ -->
+<section class="slide" data-step="-1">
+  <span class="abs tag">ANIMATION LAB · OVERVIEW</span>
+  <h1>From idea <em>to film</em></h1>
+  <p class="sub">Every animated film is made in steps. Tap a step, or press Next.</p>
+  <div class="abs strip" id="strip"></div>
+  <button class="abs" id="watchFirst" style="right:100px; top:56px;">▶ Watch a tiny film with sound</button>
+</section>
+
+<!-- ============ 2. THE ILLUSION ============ -->
+<section class="slide" data-step="-1">
+  <h2 style="top:60px;">Still pictures that <em>seem to move</em></h2>
+  <div class="abs screen" id="flipScreen" style="left:100px; top:210px; width:890px; height:500px;"></div>
+  <p class="note" style="left:1050px; top:230px; width:770px;">These are <strong>8 drawings</strong>. None of them moves. Show them quickly, one after another, and your brain sees a bounce.<br>Each drawing is called a <strong>frame</strong>.</p>
+  <div class="row" style="left:1050px; top:500px; width:800px;">
+    <button class="alt" data-flip="-1">◀ One frame</button>
+    <button class="alt" data-flip="1">One frame ▶</button>
+    <button data-fps="2">▶ 2 per second</button>
+    <button data-fps="12">▶ 12 per second</button>
+  </div>
+  <div class="abs filmcells" id="cells"></div>
+  <p class="caption" style="font-size:38px;">Try both speeds. Which one looks like movement? Most films show 24 frames every second.</p>
+</section>
+
+<!-- ============ 3. THE WHOLE JOURNEY ============ -->
+<section class="slide" data-step="-1">
+  <h2 style="top:60px;">The whole <em>journey</em></h2>
+  <div id="map"></div>
+  <div class="row" style="right:100px; top:66px;">
+    <button id="mapNext">Show next step</button>
+    <button class="alt" id="mapReset">Start over</button>
+  </div>
+  <p class="caption" style="font-size:38px;">This is the usual order, but steps can overlap. Voices are often recorded before the animation.</p>
+</section>
+
+<!-- ============ 4. IDEA AND STORY ============ -->
+<section class="slide" data-step="0">
+  <h2>An idea becomes a <em>story</em></h2>
+  <p class="note" style="left:100px; top:290px; width:1700px;"><strong>Idea:</strong> "A little ball called Dot wants a star on a high shelf."</p>
+  <div class="panel beat reveal" style="left:100px;"><h3>Beginning</h3><div class="shot" data-pose="0.05" style="position:static; width:420px; height:200px; margin:14px auto;"></div><p>Dot sees the star.</p></div>
+  <div class="panel beat reveal" style="left:690px;"><h3>Middle</h3><div class="shot" data-pose="0.35" style="position:static; width:420px; height:200px; margin:14px auto;"></div><p>Dot jumps and misses.</p></div>
+  <div class="panel beat reveal" style="left:1280px;"><h3>End</h3><div class="shot" data-pose="0.96" style="position:static; width:420px; height:200px; margin:14px auto;"></div><p>A bigger jump. Got it!</p></div>
+  <div class="row" style="left:100px; top:835px;">
+    <button data-reveal>Next part of the story</button>
+    <button class="alt" data-hide>Start over</button>
+  </div>
+  <p class="caption">A story needs someone who wants something, a problem, and an ending.</p>
+</section>
+
+<!-- ============ 5. SCRIPT AND STORYBOARD ============ -->
+<section class="slide" data-step="1">
+  <h2>Words, then <em>pictures</em></h2>
+  <p class="note" style="left:100px; top:285px;"><strong>Script:</strong> what happens, in words</p>
+  <p class="note" style="left:900px; top:285px;"><strong>Storyboard:</strong> what the camera sees</p>
+  <div class="panel line" style="top:345px;">Dot looks up at the star.</div>
+  <div class="panel line" style="top:535px;">Dot jumps. Too low!</div>
+  <div class="panel line" style="top:725px;">Dot leaps again and lands beside the star.</div>
+  <div class="board reveal" style="top:345px;"><div class="screen shot" data-shot="0"></div><p><strong>Wide shot</strong><br>shows the whole place</p></div>
+  <div class="board reveal" style="top:535px;"><div class="screen shot" data-shot="1"></div><p><strong>Medium shot</strong><br>shows the action</p></div>
+  <div class="board reveal" style="top:725px;"><div class="screen shot" data-shot="2"></div><p><strong>Close-up</strong><br>shows the feeling</p></div>
+  <div class="row" style="right:100px; top:150px;">
+    <button data-reveal>Draw next panel</button>
+    <button class="alt" data-hide>Erase panels</button>
+  </div>
+  <p class="caption">A storyboard is like a comic strip of your film. Rough drawings are fine.</p>
+</section>
+
+<!-- ============ 6. ANIMATIC ============ -->
+<section class="slide" data-step="1">
+  <h2>The <em>animatic</em>: a rough preview</h2>
+  <div class="abs screen" id="animaticScreen" style="left:100px; top:300px; width:1000px; height:562px;"></div>
+  <div class="abs bar" style="left:100px; top:885px; width:1000px;"><i id="animaticBar"></i></div>
+  <p class="note" style="left:1160px; top:310px; width:660px;">Play the storyboard drawings like a slideshow. Now you can <strong>feel the timing</strong> before drawing every frame.</p>
+  <div class="row stack" style="left:1160px; top:510px;">
+    <div class="choice" role="group" aria-label="Timing"><button class="on" data-hold="1.2">Quick</button><button data-hold="3">Slow</button></div>
+    <button id="animaticPlay">▶ Play animatic</button>
+  </div>
+  <p class="caption" style="font-size:38px;">Which timing tells the story better?</p>
+</section>
+
+<!-- ============ 7. DESIGN ============ -->
+<section class="slide" data-step="2">
+  <h2>Design the <em>character and place</em></h2>
+  <div class="abs screen" id="designScreen" style="left:100px; top:300px; width:1000px; height:562px;"></div>
+  <p class="note" style="left:1160px; top:310px;"><strong>Dot's color</strong></p>
+  <div class="row" style="left:1160px; top:375px;">
+    <div class="choice" role="group" aria-label="Dot's color"><button class="on" data-color="#FF5A4E">Red</button><button data-color="#6EE7B7">Mint</button><button data-color="#8FB4FF">Blue</button></div>
+  </div>
+  <p class="note" style="left:1160px; top:520px;"><strong>Dot's face</strong></p>
+  <div class="row" style="left:1160px; top:585px;">
+    <div class="choice" role="group" aria-label="Dot's face"><button class="on" data-face="happy">Hopeful</button><button data-face="determined">Determined</button></div>
+  </div>
+  <p class="note" style="left:1160px; top:730px;"><strong>Time of day</strong></p>
+  <div class="row" style="left:1160px; top:795px;">
+    <div class="choice" role="group" aria-label="Time of day"><button class="on" data-sky="#2a2740">Night</button><button data-sky="#4a6a9a">Day</button></div>
+  </div>
+  <p class="caption" style="font-size:38px;">Your Dot will star in the rest of the film, looking the same in every frame.</p>
+</section>
+
+<!-- ============ 8. ANIMATION ============ -->
+<section class="slide" data-step="3">
+  <h2>Key poses, then <em>in-betweens</em></h2>
+  <div class="abs screen" id="animScreen" style="left:100px; top:300px; width:1000px; height:562px;"></div>
+  <p class="note" style="left:1160px; top:310px; width:660px;"><strong>Key poses</strong> are the most important drawings. <strong>In-betweens</strong> fill the gaps and make the move smooth.</p>
+  <div class="row stack" style="left:1160px; top:540px;">
+    <div class="choice" role="group" aria-label="Drawings to use"><button class="on" data-onion="keys">Key poses</button><button data-onion="all">+ In-betweens</button></div>
+    <button id="animPlay">▶ Play</button>
+  </div>
+  <p class="caption" style="font-size:38px;">Play it both ways. The faded drawings show where Dot has been.</p>
+</section>
+
+<!-- ============ 9. SOUND AND EDITING ============ -->
+<section class="slide" data-step="4">
+  <h2>Add <em>sound</em> and <em>editing</em></h2>
+  <div class="abs screen" id="filmScreen" style="left:100px; top:300px; width:1000px; height:562px;"></div>
+  <span class="shotname" id="shotName"></span>
+  <p class="note" style="left:1160px; top:310px; width:660px;"><strong>Music</strong> tells us how a moment feels. <strong>Sound effects</strong> show how heavy and fast things are. Editing <strong>cuts</strong> between your storyboard shots.</p>
+  <div class="row stack" style="left:1160px; top:545px; gap:14px;">
+    <button class="switch" role="switch" id="soundBtn"><i></i>Sound <b></b></button>
+    <button class="switch" role="switch" id="cutBtn"><i></i>Cuts <b></b></button>
+    <button id="filmPlay" style="margin-top:14px;">▶ Play the film</button>
+  </div>
+  <p class="caption" style="font-size:38px;">Watch once without, then once with each one on. What changes?</p>
+</section>
+
+<!-- ============ 10. YOUR TURN ============ -->
+<section class="slide" data-step="5">
+  <h2>Your turn: <em>put the steps in order</em></h2>
+  <p class="note" style="left:100px; top:300px;">Tap the step that comes first, then the next one.</p>
+  <div class="row" id="choices" style="left:100px; top:400px; width:1720px;"></div>
+  <button class="abs" id="watchLast" style="left:100px; top:440px; visibility:hidden;">▶ Watch your film with sound</button>
+  <div id="slots"></div>
+  <p class="note" id="quizMsg" style="left:100px; top:820px;" aria-live="polite"></p>
+  <div class="row" style="right:100px; top:810px;"><button class="alt" id="quizReset">Start over</button></div>
+  <p class="caption">Finished? Press "All labs" below to pick a module.</p>
+</section>
+
+<!-- ============ CINEMA: the whole film, full slide ============ -->
+<div class="cinema" id="cinema" role="dialog" aria-label="Dot's film">
+  <div class="screen" id="cinemaScreen"></div>
+  <div class="row"><button id="cinemaAgain">▶ Play the film</button><button class="alt" id="cinemaClose">Close</button></div>
+</div>
+
+</div>
+</div>
+
+<nav class="deck-controls" aria-label="Slide controls">
+  <a href="../index.html">⌂ <span>All labs</span></a>
+  <button id="prev" type="button">◀ Back</button>
+  <span id="count" aria-live="polite"></span>
+  <button id="next" type="button">Next ▶</button>
+</nav>
+
+<script>
+(function(){
+"use strict";
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const STEPS = ["Idea & story","Storyboard","Design","Animate","Sound & edit","Your turn"];
+
+/* =========================================================
+   TIMERS: one running demo at a time, cancelled on slide change
+   ========================================================= */
+let raf = 0;
+let music = null; // the opening music's volume control, while it is playing
+function hush(){ if(music){ music.disconnect(); music = null; } }
+let playing = null; // the Play button whose demo is running
+function stop(){ cancelAnimationFrame(raf); raf = 0; hush(); if(playing) face(playing, false); }
+// A Play button always shows its state: "▶" ready, "■ Stop" with a filling bar while running, "↻" to play again
+function face(btn, on, icon="▶"){
+  if(!btn.dataset.label){ btn.dataset.label = btn.textContent.replace(/^▶\s*/, ''); btn.style.minWidth = btn.offsetWidth + 'px'; }
+  btn.classList.toggle('playing', on);
+  btn.style.setProperty('--p', 0);
+  btn.textContent = on ? '■ Stop' : `${icon} ${btn.dataset.label}`;
+  playing = on ? btn : null;
+}
+// start() begins the demo; atRest() puts the picture back after Stop
+function playButton(btn, start, atRest){
+  const begin = () => { start(); face(btn, true); };
+  btn.addEventListener('click', () => { if(playing === btn){ stop(); atRest(); } else begin(); });
+  return begin;
+}
+function run(seconds, onFrame, onDone){
+  stop();
+  const start = performance.now();
+  (function tick(now){
+    const t = Math.min(1, Math.max(0, ((now || start) - start) / (seconds*1000)));
+    onFrame(t);
+    if(playing) playing.style.setProperty('--p', t);
+    if(t < 1){ raf = requestAnimationFrame(tick); return; }
+    raf = 0;
+    if(playing) face(playing, false, "↻");
+    if(onDone) onDone();
+  })(start);
+}
+
+/* =========================================================
+   THE TINY FILM: Dot and the star
+   ========================================================= */
+const KEYS = [ // [time, x, y, squash-x, squash-y]
+  [0,150,340,1,1],[.15,150,340,1,1],[.25,150,354,1.3,.65],[.35,250,200,.85,1.18],
+  [.45,340,354,1.3,.65],[.55,340,340,1,1],[.68,340,358,1.45,.55],[.82,520,85,.85,1.18],
+  [.92,650,140,1,1],[1,650,140,1,1]
+];
+function pose(t){
+  let i = 0;
+  while(i < KEYS.length-2 && t > KEYS[i+1][0]) i++;
+  const a = KEYS[i], b = KEYS[i+1], p = Math.min(1, Math.max(0, (t-a[0])/(b[0]-a[0])));
+  const lerp = (u,v,e) => u + (v-u)*e;
+  const ey = b[2] < a[2] ? 1-(1-p)*(1-p) : p*p; // slow at the top of a jump
+  return { x:lerp(a[1],b[1],p), y:lerp(a[2],b[2],ey), sx:lerp(a[3],b[3],p), sy:lerp(a[4],b[4],p) };
+}
+const look = { color:"#FF5A4E", face:"happy", sky:"#2a2740" };
+function dot(p, opacity=1, gaze=[0,0]){ // gaze moves the eyes, so Dot can look at things
+  const brow = look.face === "determined"
+    ? '<path d="M-22 -22 L-6 -15 M22 -22 L6 -15" stroke="#17151F" stroke-width="5" stroke-linecap="round"/>' : '';
+  const mouth = look.face === "determined" ? 'M-10 17 H10' : 'M-13 12 Q0 24 13 12';
+  return `<g opacity="${opacity}" transform="translate(${p.x} ${p.y}) scale(${p.sx} ${p.sy})"><circle r="40" fill="${look.color}"/>`+
+    `<g transform="translate(${gaze[0]} ${gaze[1]})"><circle cx="-12" cy="-7" r="6" fill="#17151F"/><circle cx="15" cy="-7" r="6" fill="#17151F"/></g>${brow}`+
+    `<path d="${mouth}" fill="none" stroke="#17151F" stroke-width="5" stroke-linecap="round"/></g>`;
+}
+function star(x,y,r){
+  let pts = "";
+  for(let i=0;i<10;i++){ const a = -Math.PI/2 + i*Math.PI/5, d = i%2 ? r*.45 : r; pts += `${x+d*Math.cos(a)},${y+d*Math.sin(a)} `; }
+  return `<polygon points="${pts}" fill="#FFC53D"/>`;
+}
+function scene(inner, {got=false, glint=0, view="0 0 800 450", label="Dot and a star on a shelf"}={}){
+  return `<svg viewBox="${view}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label}">`+
+    `<rect x="-50" y="-50" width="900" height="550" fill="${look.sky}"/><rect x="-50" y="380" width="900" height="120" fill="#14121c"/>`+
+    `<rect x="590" y="180" width="180" height="18" rx="6" fill="#a9744f"/>${star(728, got?144:150, (got?44:30) + glint)}${inner}</svg>`;
+}
+const still = (t, opts) => scene(dot(pose(t)), Object.assign({got:t>.9}, opts));
+// The storyboard: a moment in the film plus where the camera is. The animatic plays these same shots.
+const SHOTS = [
+  {t:.05, view:"0 0 800 450", label:"Wide shot: Dot on the floor, star on a high shelf"},
+  {t:.35, view:"50 140 480 270", label:"Medium shot: Dot in the middle of a jump"},
+  {t:.96, view:"560 60 267 150", label:"Close-up: Dot beside the star"}
+];
+const drawShot = i => still(SHOTS[i].t, SHOTS[i]);
+function drawShots(){
+  $$('[data-pose]').forEach(el => el.innerHTML = still(+el.dataset.pose));
+  $$('[data-shot]').forEach(el => el.innerHTML = drawShot(+el.dataset.shot));
+}
+
+/* =========================================================
+   SLIDE 1: TITLE FILM STRIP (each frame jumps to its slide)
+   ========================================================= */
+const ICONS = [
+  '<circle cx="60" cy="48" r="30" fill="#FFC53D"/><path d="M48 90 H72 M52 104 H68" stroke="#F4F1EA" stroke-width="8" stroke-linecap="round"/>',
+  '<g fill="none" stroke="#F4F1EA" stroke-width="6"><rect x="8" y="14" width="46" height="38"/><rect x="66" y="14" width="46" height="38"/><rect x="8" y="66" width="46" height="38"/><rect x="66" y="66" width="46" height="38"/></g>',
+  '<path d="M20 100 L30 72 L84 18 L102 36 L48 90 Z" fill="#8FB4FF"/><path d="M20 100 L30 72 L48 90 Z" fill="#F4F1EA"/>',
+  '<circle cx="28" cy="34" r="18" fill="#FF5A4E" opacity=".35"/><circle cx="58" cy="62" r="18" fill="#FF5A4E" opacity=".65"/><circle cx="90" cy="90" r="18" fill="#FF5A4E"/>',
+  '<path d="M14 46 H34 L60 22 V98 L34 74 H14 Z" fill="#6EE7B7"/><path d="M74 42 Q90 60 74 78 M88 28 Q116 60 88 92" fill="none" stroke="#6EE7B7" stroke-width="7" stroke-linecap="round"/>',
+  '<rect x="12" y="40" width="96" height="66" rx="8" fill="#F4F1EA"/><path d="M12 40 L104 14 L110 32 L18 58 Z" fill="#FF5A4E"/>'
+];
+const JUMP = [3,4,6,7,8,9]; // slide index for each step
+$('#strip').innerHTML = STEPS.map((s,i) =>
+  `<button class="frame" style="left:${66 + i*302}px" data-go="${JUMP[i]}"><svg width="130" height="130" viewBox="0 0 120 120" aria-hidden="true">${ICONS[i]}</svg><span style="font-size:36px">${s}</span><small>${i+1}</small></button>`).join("");
+$$('.frame').forEach(b => b.addEventListener('click', () => go(+b.dataset.go)));
+/* Step bar on every step's slides: shows where we are, and jumps when tapped */
+$$('.slide').forEach((s,i) => {
+  const step = +s.dataset.step;
+  if(i < 3) return;
+  const bar = document.createElement('div');
+  bar.className = 'stepbar';
+  bar.innerHTML = STEPS.map((n,k) => `<button class="${k===step?'here':''}" ${k===step?'aria-current="step"':''} data-go="${JUMP[k]}">${n}</button>`).join("");
+  bar.addEventListener('click', e => { const b = e.target.closest('button'); if(b) go(+b.dataset.go); });
+  s.prepend(bar);
+});
+
+/* =========================================================
+   SLIDE 2: FLIPBOOK
+   ========================================================= */
+const BOUNCE = [[100,1,1],[125,.95,1.05],[190,.9,1.12],[290,.85,1.18],[354,1.35,.65],[290,.85,1.18],[190,.9,1.12],[125,.95,1.05]];
+const ball = (i, x) => `<ellipse cx="${x}" cy="${BOUNCE[i][0]}" rx="${40*BOUNCE[i][1]}" ry="${40*BOUNCE[i][2]}" fill="#FF5A4E"/>`;
+const floor = '<rect x="0" y="380" width="800" height="70" fill="#14121c"/>';
+let frame = 0;
+$('#cells').innerHTML = BOUNCE.map((b,i) => `<div><svg viewBox="250 40 300 390" height="140">${floor}${ball(i,400)}</svg></div>`).join("");
+function showFrame(n){
+  frame = (n + 8) % 8;
+  $('#flipScreen').innerHTML = `<svg viewBox="0 0 800 450" role="img" aria-label="Ball, frame ${frame+1} of 8">${floor}${ball(frame,400)}<text x="30" y="50" fill="#bcb8cc" font-family="JetBrains Mono" font-size="30">frame ${frame+1} / 8</text></svg>`;
+  $$('#cells div').forEach((c,i) => c.classList.toggle('here', i===frame));
+}
+$$('[data-flip]').forEach(b => b.addEventListener('click', () => { stop(); showFrame(frame + +b.dataset.flip); }));
+$$('[data-fps]').forEach(b => playButton(b, () => {
+  const fps = +b.dataset.fps, secs = fps === 2 ? 8 : 4;
+  run(secs, t => showFrame(Math.floor(t*secs*fps)), () => showFrame(0));
+}, () => showFrame(0)));
+
+/* =========================================================
+   SLIDE 3: JOURNEY MAP
+   ========================================================= */
+const MAP = [
+  ["Idea","What if…? One sentence."],["Story & script","What happens, in words."],["Storyboard","Rough drawings of each shot."],
+  ["Animatic","Drawings played with timing."],["Design","How characters and places look."],["Animation","Frames that bring it to life."],
+  ["Sound","Voices, effects and music."],["Editing","Cut the shots together."],["Finished film","Show it to someone!"]
+];
+$('#map').innerHTML = MAP.map((m,i) =>
+  `<div class="panel mapcard reveal" style="left:${100 + (i%3)*590}px; top:${210 + Math.floor(i/3)*245}px; height:220px"><b>${i+1}</b><h3>${m[0]}</h3><p>${m[1]}</p></div>`).join("");
+
+/* Slides 3, 4 and 5: reveal one item per tap; the button rests when all are shown */
+function revealer(next, reset, items){
+  const update = () => { next.disabled = items.every(c => c.classList.contains('shown')); };
+  next.addEventListener('click', () => { const c = items.find(c => !c.classList.contains('shown')); if(c) c.classList.add('shown'); update(); });
+  reset.addEventListener('click', () => { items.forEach(c => c.classList.remove('shown')); update(); });
+}
+revealer($('#mapNext'), $('#mapReset'), $$('#map .reveal'));
+$$('.slide').forEach(s => { if($('[data-reveal]', s)) revealer($('[data-reveal]', s), $('[data-hide]', s), $$('.reveal', s)); });
+
+/* =========================================================
+   SLIDE 6: ANIMATIC (held drawings)
+   ========================================================= */
+let hold = 1.2;
+const showHeld = i => $('#animaticScreen').innerHTML = drawShot(i);
+function resetAnimatic(){ showHeld(0); $('#animaticBar').style.width = '0'; }
+playButton($('#animaticPlay'), () => {
+  let last = -1;
+  run(hold*SHOTS.length, t => {
+    const i = Math.min(SHOTS.length-1, Math.floor(t*SHOTS.length));
+    if(i !== last){ showHeld(i); last = i; }
+    $('#animaticBar').style.width = (t*100) + '%';
+  });
+}, resetAnimatic);
+function setOn(b, on){
+  const isSwitch = b.classList.contains('switch');
+  b.classList.toggle('on', on);
+  b.setAttribute(isSwitch ? 'aria-checked' : 'aria-pressed', on);
+  if(isSwitch) $('b', b).textContent = on ? 'on' : 'off';
+}
+function choose(attr, onPick){
+  $$(`[${attr}]`).forEach(b => setOn(b, b.classList.contains('on')));
+  $$(`[${attr}]`).forEach(b => b.addEventListener('click', () => {
+    $$(`[${attr}]`).forEach(o => setOn(o, o === b));
+    onPick(b.getAttribute(attr));
+  }));
+}
+choose('data-hold', v => { stop(); hold = +v; resetAnimatic(); });
+
+/* =========================================================
+   SLIDE 7: DESIGN
+   ========================================================= */
+const drawDesign = () => $('#designScreen').innerHTML = scene(dot({x:300,y:265,sx:2.6,sy:2.6}).replace('translate(300 265)','translate(300 270)'), {label:"Dot's design"});
+['color','face','sky'].forEach(k => choose('data-'+k, v => { look[k] = v; drawDesign(); drawShots(); }));
+
+/* =========================================================
+   SLIDE 8: KEY POSES AND IN-BETWEENS
+   ========================================================= */
+const KEY_T = [0.05, .25, .35, .45, .68, .82, .96];
+let onion = "keys";
+function ghostTimes(){
+  if(onion === "keys") return KEY_T;
+  const all = [];
+  KEY_T.forEach((t,i) => { all.push(t); if(i < KEY_T.length-1){ const d = KEY_T[i+1]-t; all.push(t+d/3, t+2*d/3); } });
+  return all;
+}
+function drawAnim(t){
+  const times = ghostTimes();
+  if(t === undefined){ $('#animScreen').innerHTML = scene(times.map(k => dot(pose(k), .55)).join("")); return; }
+  const past = times.filter(k => k <= t);
+  const now = onion === "keys" ? (past.length ? past[past.length-1] : times[0]) : t; // keys only: jump pose to pose
+  $('#animScreen').innerHTML = scene(past.map(k => dot(pose(k), .18)).join("") + dot(pose(now)), {got:now>.9});
+}
+choose('data-onion', v => { stop(); onion = v; drawAnim(); });
+playButton($('#animPlay'), () => run(4, drawAnim), () => drawAnim());
+
+/* =========================================================
+   SLIDE 9: SOUND AND EDITING
+   ========================================================= */
+let soundOn = false, cutsOn = false, audio = null;
+function wakeAudio(){ // browsers only allow sound after a tap
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if(!audio && Ctx) audio = new Ctx();
+  if(audio) audio.resume();
+}
+function beep(from, to, secs, type="sine"){
+  if(!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), n = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, n);
+  o.frequency.exponentialRampToValueAtTime(to, n+secs);
+  g.gain.setValueAtTime(.25, n);
+  g.gain.exponentialRampToValueAtTime(.001, n+secs);
+  o.connect(g).connect(audio.destination);
+  o.start(n); o.stop(n+secs);
+}
+// Opening music: [film second, pitch, length, volume, fade-in]. It asks a question: can Dot reach the star?
+const MUSIC = [
+  [0,146.8,3.2,.12,.6],[0,220,3.2,.08,.9],                             // soft low chord: something is about to happen
+  [.8,293.7,.9,.16,.02],[1.05,349.2,.9,.16,.02],[1.3,440,1.1,.16,.02], // notes climb as Dot looks up
+  [1.35,1760,1,.05,.02],[1.5,2349,1,.04,.02],                          // shimmer when the star glints
+  [2.1,146.8,.4,.24,.01],[2.55,146.8,.4,.24,.01],                      // two heartbeats
+  [2.1,466.2,1.1,.12,.2]                                               // a tense note that does not resolve
+];
+function note(pitch, secs, volume, fadeIn){
+  if(!audio) return;
+  if(!music){ music = audio.createGain(); music.connect(audio.destination); }
+  const o = audio.createOscillator(), g = audio.createGain(), n = audio.currentTime;
+  o.type = "triangle"; o.frequency.value = pitch;
+  g.gain.setValueAtTime(.0001, n);
+  g.gain.linearRampToValueAtTime(volume, n+fadeIn);
+  g.gain.exponentialRampToValueAtTime(.0001, n+secs);
+  o.connect(g).connect(music);
+  o.start(n); o.stop(n+secs);
+}
+const CUES = [[.25,200,90,.15,"triangle"],[.27,250,700,.3],[.45,140,60,.2,"triangle"],[.68,200,80,.3,"triangle"],[.71,250,1100,.5],[.92,900,900,.25],[.95,1350,1350,.5]];
+// Film timing: [seconds, moment in the story]. Two rows with the same moment are a pause.
+const TIMING = [
+  [0,.1],[3.6,.15],            // Dot looks up at the star, and we see how far away it is
+  [4.1,.25],[5.2,.45],         // first jump: too low
+  [5.7,.55],[6.9,.55],         // a pause to think
+  [7.6,.68],[8.3,.82],[8.8,.92], // big squash, big leap, landing
+  [9.3,1],[11.5,1]             // enjoy the ending
+];
+const FILM_SECONDS = 11.5;
+// The edit: [start second, storyboard shot]. Every cut happens while Dot is still, so the new shot settles before the next move.
+const EDIT = [[0,0],[3,1],[6.3,0],[9.2,2]];
+const SHOT_NAMES = ["Wide shot","Medium shot","Close-up"];
+const ramp = (s, from, to) => Math.min(1, Math.max(0, (s-from)/(to-from)));
+function moment(s){
+  let i = 0;
+  while(i < TIMING.length-2 && s > TIMING[i+1][0]) i++;
+  const a = TIMING[i], b = TIMING[i+1];
+  return a[1] + (b[1]-a[1])*ramp(s, a[0], b[0]);
+}
+function drawFilm(s, screen=$('#filmScreen'), cuts=cutsOn){ // s = seconds into the film
+  const shot = cuts ? EDIT.filter(e => s >= e[0]).pop()[1] : 0, t = moment(s);
+  const up = ramp(s, .8, 1.1), landed = ramp(s, 8.8, 9.1);
+  const gaze = [7*up, -8*up*(1-landed)];
+  const glint = 9*Math.sin(Math.PI*ramp(s, 1.3, 2.1));
+  screen.innerHTML = scene(dot(pose(t), 1, gaze), {got:t>.9, glint, view:SHOTS[shot].view});
+  if(screen.id === 'filmScreen') $('#shotName').textContent = SHOT_NAMES[shot];
+}
+function playFilm(screen, hasSound, hasCuts){ // hasSound and hasCuts are functions, so changes apply while playing
+  let cue = 0, bar = 0;
+  if(hasSound()) wakeAudio();
+  run(FILM_SECONDS, p => {
+    const s = p*FILM_SECONDS, t = moment(s);
+    drawFilm(s, screen, hasCuts());
+    while(bar < MUSIC.length && s >= MUSIC[bar][0]){ const m = MUSIC[bar++]; if(hasSound()) note(...m.slice(1)); }
+    while(cue < CUES.length && t >= CUES[cue][0]){ const c = CUES[cue++]; if(hasSound()) beep(...c.slice(1)); }
+  });
+}
+$('#soundBtn').addEventListener('click', e => {
+  soundOn = !soundOn;
+  if(soundOn) wakeAudio(); else hush();
+  setOn(e.currentTarget, soundOn);
+});
+$('#cutBtn').addEventListener('click', e => {
+  cutsOn = !cutsOn; // while the film plays, the change shows straight away
+  setOn(e.currentTarget, cutsOn);
+  if(!raf) drawFilm(0);
+});
+setOn($('#soundBtn'), false); setOn($('#cutBtn'), false);
+playButton($('#filmPlay'), () => playFilm($('#filmScreen'), () => soundOn, () => cutsOn), () => drawFilm(0));
+
+/* The full-slide film with sound and cuts, opened from the first and last slides */
+let cinemaOpener = null;
+const playCinema = playButton($('#cinemaAgain'), () => playFilm($('#cinemaScreen'), () => true, () => true), () => drawFilm(0, $('#cinemaScreen'), true));
+function openCinema(opener){
+  cinemaOpener = opener;
+  $('#cinema').classList.add('open');
+  $('#cinemaClose').focus({preventScroll:true});
+  playCinema();
+}
+function closeCinema(){
+  if(!$('#cinema').classList.contains('open')) return;
+  stop(); $('#cinema').classList.remove('open');
+  if(cinemaOpener) cinemaOpener.focus({preventScroll:true});
+}
+$('#watchFirst').addEventListener('click', e => openCinema(e.currentTarget));
+$('#watchLast').addEventListener('click', e => openCinema(e.currentTarget));
+$('#cinemaClose').addEventListener('click', closeCinema);
+
+/* =========================================================
+   SLIDE 10: PUT THE STEPS IN ORDER
+   ========================================================= */
+const ORDER = ["Idea","Storyboard","Design","Animate","Sound","Film"];
+const SHUFFLED = [3,0,5,2,4,1];
+const HINTS = [
+  "Not yet. Every film starts with one thought.",
+  "Not yet. Plan the shots with rough drawings first.",
+  "Not yet. How should Dot look? Decide that before drawing lots of frames.",
+  "Not yet. Dot has to move before we can match sounds to the jumps.",
+  "Not yet. The film is still silent!",
+  ""
+];
+let placed = 0;
+function buildQuiz(){
+  placed = 0;
+  $('#choices').innerHTML = SHUFFLED.map(i => `<button class="alt" data-n="${i}">${ORDER[i]}</button>`).join("");
+  $('#slots').innerHTML = ORDER.map((_,i) => `<div class="slot" style="left:${100 + i*290}px">${i+1}</div>`).join("");
+  $('#quizMsg').textContent = "";
+  $('#watchLast').style.visibility = 'hidden';
+}
+$('#choices').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if(!b) return;
+  if(+b.dataset.n === placed){
+    const slot = $$('#slots .slot')[placed];
+    slot.textContent = ORDER[placed]; slot.classList.add('full');
+    b.style.visibility = 'hidden';
+    placed++;
+    if(placed === ORDER.length) $('#watchLast').style.visibility = '';
+    $('#quizMsg').textContent = placed === ORDER.length ? "That's the whole journey. Nice work!" : "Yes! What comes next?";
+  } else {
+    $('#quizMsg').textContent = HINTS[placed];
+  }
+});
+$('#quizReset').addEventListener('click', buildQuiz);
+
+/* =========================================================
+   DECK: scaling, Back / Next, swipe, keyboard
+   ========================================================= */
+const slides = $$('.slide');
+let current = -1;
+function go(n){
+  n = Math.min(slides.length-1, Math.max(0, n));
+  if(n === current) return; // swiping past the ends changes nothing
+  closeCinema(); stop();
+  current = n;
+  slides.forEach((s,i) => s.classList.toggle('active', i===current));
+  $('#count').textContent = `${current+1} / ${slides.length}`;
+  $('#prev').disabled = current === 0;
+  $('#next').disabled = current === slides.length-1;
+  history.replaceState(null, '', '#' + (current+1));
+  // every demo starts from its resting picture, and every Play button from ▶
+  $$('button[data-label]').forEach(b => face(b, false));
+  showFrame(0); resetAnimatic(); drawAnim(); drawFilm(0);
+}
+function fit(){
+  const v = $('#viewport'), w = v.clientWidth, h = v.clientHeight;
+  const s = Math.min(w/1920, h/1080);
+  $('#stage').style.transform = `translate(${(w-1920*s)/2}px, ${(h-1080*s)/2}px) scale(${s})`;
+}
+$('#prev').addEventListener('click', () => go(current-1));
+$('#next').addEventListener('click', () => go(current+1));
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') closeCinema();
+  if(e.key === 'ArrowRight' || e.key === 'PageDown') go(current+1);
+  if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(current-1);
+});
+let touch = null;
+$('#viewport').addEventListener('touchstart', e => { touch = e.touches.length === 1 ? e.touches[0] : null; }, {passive:true});
+$('#viewport').addEventListener('touchend', e => {
+  if(!touch || (window.visualViewport && visualViewport.scale > 1.05)) return; // zoomed in: allow panning
+  const dx = e.changedTouches[0].clientX - touch.clientX, dy = e.changedTouches[0].clientY - touch.clientY;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > 2*Math.abs(dy)) go(current + (dx < 0 ? 1 : -1));
+  touch = null;
+}, {passive:true});
+
+addEventListener('resize', fit);
+drawShots(); drawDesign(); buildQuiz(); fit();
+go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# CLI process files
+.playwright-cli/*
+
+# Virtual environments
+.venv
+
+# VS Code - ignore the folder but keep public settings
+.vscode/*
+!.vscode/settings.json
+
+# Claude Code - ignore local/personal settings
+.claude
+
+
+# Slide style previews (temporary)
+.frontend-slides/

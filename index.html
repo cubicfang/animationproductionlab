@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animation Production Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2317151F'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23FF5A4E'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --asphalt: #17151F;
+    --asphalt-light: #252233;
+    --cone: #FF5A4E;
+    --grip: #17151F;
+    --chalk: #F4F1EA;
+    --chalk-dim: #bcb8cc;
+    --rail: #FFC53D;
+    --spray: #6EE7B7;
+    --radius-lg: 22px;
+    --radius-md: 14px;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: var(--asphalt);
+    color: var(--chalk);
+    font-family: 'Nunito Sans', system-ui, sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(255,90,78,0.08), transparent 40%),
+      radial-gradient(circle at 88% 92%, rgba(255,197,61,0.08), transparent 42%);
+  }
+  .page{ max-width: 1080px; margin: 0 auto; padding: 0 20px 90px; }
+  h1,h2,h3{ font-family:'Baloo 2', system-ui, sans-serif; font-weight:700; margin:0 0 8px; color: var(--chalk); }
+  h1{ font-size: clamp(2rem, 5.4vw, 3rem); font-weight:800; }
+  p{ margin: 0 0 14px; }
+  a{ color: var(--cone); }
+
+  header.hero{ padding: 54px 0 30px; border-bottom: 2px dashed var(--asphalt-light); margin-bottom: 40px; }
+  .eyebrow{
+    display:inline-block; font-family:'JetBrains Mono', monospace; font-size: 0.8rem;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--spray);
+    background: rgba(110,231,183,0.12); border: 1px solid var(--spray);
+    padding: 4px 10px; border-radius: 999px; margin-bottom: 16px;
+  }
+  .hero-sub{ font-size:1.08rem; color: var(--chalk-dim); max-width: 620px; }
+
+  .rack{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 22px;
+  }
+
+  .lab-card{
+    position:relative;
+    background: var(--asphalt-light);
+    border: 1px solid rgba(244,241,234,0.07);
+    border-radius: var(--radius-lg);
+    padding: 26px 24px 24px;
+    text-decoration:none;
+    display:flex;
+    flex-direction:column;
+    gap: 10px;
+    overflow:hidden;
+    transition: transform 0.35s cubic-bezier(.2,.9,.3,1.3), border-color 0.25s ease, box-shadow 0.35s ease;
+  }
+  .lab-card::before{
+    content:"";
+    position:absolute; inset:0;
+    background: linear-gradient(135deg, rgba(255,90,78,0.14), transparent 55%);
+    opacity:0;
+    transition: opacity 0.35s ease;
+  }
+  .lab-card:hover, .lab-card:focus-visible{
+    transform: translateY(-5px) rotate(-0.3deg);
+    border-color: rgba(255,90,78,0.5);
+    box-shadow: 0 18px 34px -18px rgba(0,0,0,0.55);
+  }
+  .lab-card:hover::before, .lab-card:focus-visible::before{ opacity:1; }
+  .lab-card:focus-visible{ outline: 3px solid var(--cone); outline-offset: 3px; }
+
+  .lab-index{
+    font-family:'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--cone);
+    letter-spacing: 0.04em;
+  }
+  .lab-card h2{ font-size: 1.32rem; position:relative; z-index:1; }
+  .lab-card .desc{ color: var(--chalk-dim); font-size: 0.95rem; flex:1; position:relative; z-index:1; }
+  .lab-card .tags{ display:flex; gap:8px; flex-wrap:wrap; position:relative; z-index:1; }
+  .tag{
+    font-family:'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--rail);
+    border: 1px solid var(--rail); border-radius: 999px; padding: 3px 9px;
+  }
+  .go{
+    position:relative; z-index:1;
+    font-family:'Baloo 2', system-ui, sans-serif; font-weight:700; font-size: 0.92rem;
+    color: var(--grip); background: var(--cone); align-self:flex-start;
+    padding: 8px 18px; border-radius: 999px; margin-top: 6px;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+  .lab-card:hover .go{ background:#ff776d; transform: translateX(2px); }
+
+  .empty-slot{
+    border: 2px dashed rgba(244,241,234,0.14);
+    border-radius: var(--radius-lg);
+    padding: 26px 24px;
+    display:flex; flex-direction:column; justify-content:center; gap:6px;
+    color: var(--chalk-dim);
+  }
+  .empty-slot .lab-index{ color: var(--chalk-dim); }
+  .empty-slot h2{ font-size:1.1rem; color: var(--chalk-dim); }
+
+  footer{ margin-top: 54px; padding-top: 22px; border-top: 2px dashed var(--asphalt-light); color: var(--chalk-dim); font-size: 0.88rem; }
+  footer .num{ font-family:'JetBrains Mono', monospace; color: var(--spray); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <span class="eyebrow">Animation Production Lab</span>
+    <h1>Pick a module, tap things, make pictures move.</h1>
+    <p class="hero-sub">Learn how animated films are made, one step at a time. Start with Module 00, then explore the others.</p>
+  </header>
+
+  <main>
+    <div class="rack" id="rack">
+      <a class="lab-card" href="labs/overview-lab.html">
+        <span class="lab-index">MODULE 00 · START HERE</span>
+        <h2>From Idea to Film</h2>
+        <p class="desc">How does a little idea become a movie? Flip frames, draw a storyboard, design a character and finish a tiny film about a ball and a star.</p>
+        <span class="tags"><span class="tag">overview</span><span class="tag">10 slides</span></span>
+        <span class="go">Start →</span>
+      </a>
+
+      <div class="empty-slot">
+        <span class="lab-index">MODULE 01 · COMING SOON</span>
+        <h2>Story Lab</h2>
+        <p class="desc">Build a story with a beginning, a middle and an end.</p>
+      </div>
+
+      <div class="empty-slot">
+        <span class="lab-index">MODULE 02 · COMING SOON</span>
+        <h2>Storyboard &amp; Camera Lab</h2>
+        <p class="desc">Choose what the camera sees: wide shots, close-ups and angles.</p>
+      </div>
+
+      <div class="empty-slot">
+        <span class="lab-index">MODULE 03 · COMING SOON</span>
+        <h2>Timing Lab</h2>
+        <p class="desc">Frames, timing and spacing with your own flipbook.</p>
+      </div>
+
+      <div class="empty-slot">
+        <span class="lab-index">MODULE 04 · COMING SOON</span>
+        <h2>Animation Principles Lab</h2>
+        <p class="desc">Squash, stretch, anticipation and more.</p>
+      </div>
+
+      <div class="empty-slot">
+        <span class="lab-index">MODULE 05 · COMING SOON</span>
+        <h2>Sound &amp; Editing Lab</h2>
+        <p class="desc">Cut shots together and add sound.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span class="num">1</span> module ready to explore.
+  </footer>
+</div>
+</body>
+</html>
