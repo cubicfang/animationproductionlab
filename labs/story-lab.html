@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Story Lab — Animation Production Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2317151F'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23FF5A4E'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* === PALETTE === */
+:root{
+  --bg:#17151F; --card:#211E2E; --line:#3a3650; --edge:#77728f;
+  --primary:#FF5A4E; --secondary:#FFC53D; --success:#6EE7B7;
+  --text:#F4F1EA; --dim:#bcb8cc;
+}
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; scroll-padding-top:76px; }
+body{ margin:0; background:var(--bg); color:var(--text); font:400 1.06rem/1.55 'Nunito Sans',system-ui,sans-serif; -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; }
+h1,h2,h3,button,.go{ font-family:'Baloo 2',system-ui,sans-serif; }
+h1,h2,h3,p{ margin:0; }
+h1{ font-size:clamp(2.1rem,6vw,3.4rem); line-height:1.1; font-weight:800; }
+h1 em,h2 em{ font-style:normal; color:var(--secondary); }
+h2{ font-size:clamp(1.6rem,4vw,2.1rem); line-height:1.2; font-weight:800; }
+h3{ font-size:1.2rem; line-height:1.3; }
+a{ color:var(--secondary); }
+svg{ display:block; width:100%; height:100%; }
+.page{ max-width:1080px; margin:0 auto; padding:0 max(16px,env(safe-area-inset-right)) 70px max(16px,env(safe-area-inset-left)); }
+
+/* === TOP BAR (always visible: where am I, and the way home) === */
+.topbar{ position:sticky; top:0; z-index:20; background:#0d0c13; border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top); }
+.topbar nav{ max-width:1080px; margin:0 auto; padding:8px 16px; display:flex; gap:8px; align-items:center; }
+.topbar a{ min-height:44px; padding:0 14px; display:flex; align-items:center; border-radius:99px; border:1px solid var(--line); color:var(--dim); text-decoration:none; font:700 .95rem 'Baloo 2',system-ui,sans-serif; white-space:nowrap; }
+.topbar a.home{ margin-right:auto; }
+.topbar a.here{ background:var(--success); border-color:var(--success); color:#17151F; }
+@media (max-width:700px){ .topbar a span{ display:none; } .topbar a{ min-width:44px; justify-content:center; padding:0 10px; } .topbar nav{ gap:6px; padding:8px 10px; } }
+
+/* === PAGE HEADER AND CARDS === */
+header.hero{ padding:36px 0 26px; }
+.eyebrow{ display:inline-block; font:700 .8rem 'JetBrains Mono',monospace; color:var(--success); border:1px solid var(--success); border-radius:99px; padding:4px 12px; margin-bottom:12px; }
+.hero p{ color:var(--dim); font-size:1.15rem; max-width:640px; margin:10px 0 16px; }
+section.card{ background:var(--card); border-radius:24px; padding:clamp(18px,3.4vw,32px); margin-bottom:28px; }
+.step-label{ font:700 .85rem 'JetBrains Mono',monospace; color:var(--primary); margin-bottom:4px; }
+.lead{ color:var(--dim); margin:8px 0 18px; max-width:760px; }
+.lead strong, .callout strong{ color:var(--text); }
+.split{ display:grid; gap:20px; }
+.split > *{ min-width:0; }
+@media (min-width:860px){ .split{ grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); align-items:start; } }
+.controls{ display:flex; flex-direction:column; gap:16px; align-items:stretch; }
+.row{ display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+.label{ font-weight:800; margin-bottom:6px; }
+.callout{ margin-top:18px; padding:14px 18px; border-left:5px solid var(--secondary); border-radius:0 14px 14px 0; background:#2b2739; color:var(--dim); }
+.controls .callout{ margin-top:0; }
+.small{ font-size:.95rem; color:var(--dim); }
+
+/* === SCREENS === */
+.screen{ position:relative; aspect-ratio:16/9; border-radius:18px; overflow:hidden; background:#2a2740; }
+.viewer{ display:flex; flex-direction:column; gap:0; background:var(--card); }
+@media (min-height:700px){ .viewer{ position:sticky; top:calc(61px + env(safe-area-inset-top)); z-index:2; padding:8px 0 12px; } } /* the film stays in view while you make choices */
+.subtitle{ min-height:3.4em; padding:10px 6px 0; text-align:center; font-weight:700; font-size:1.1rem; line-height:1.4; }
+
+/* === FOUR BUTTON TYPES (same as the overview) === */
+button{ cursor:pointer; touch-action:manipulation; font-weight:800; font-size:1.12rem; min-height:54px; padding:0 24px; border-radius:999px; color:#17151F; }
+[hidden]{ display:none !important; }
+button:disabled{ opacity:.35; cursor:default; }
+:focus-visible{ outline:3px solid var(--success); outline-offset:3px; }
+/* 1. Action (red, raised) */
+button{ background:var(--primary); border:2px solid var(--primary); box-shadow:0 5px 0 #a8342b; }
+button:active:not(:disabled){ transform:translateY(4px); box-shadow:0 1px 0 #a8342b; }
+button.playing{ background:linear-gradient(90deg,#C9443A calc(var(--p,0)*100%),#4f2024 0); border-color:#ff9a92; color:#fff; transform:translateY(4px); box-shadow:none; }
+/* 2. Helper (grey outline) */
+button.alt{ background:transparent; color:var(--text); border-color:var(--edge); box-shadow:none; font-size:1rem; min-height:48px; padding:0 18px; }
+button.alt:active:not(:disabled){ background:var(--line); transform:none; box-shadow:none; }
+/* 3. Pick one (joined bar, round markers) */
+.choice{ display:grid; grid-template-columns:repeat(var(--n,2),minmax(0,1fr)); gap:2px; background:var(--edge); border:2px solid var(--edge); border-radius:16px; overflow:hidden; }
+.choice button{ background:var(--card); border:0; border-radius:0; box-shadow:none; color:var(--dim); font-size:1rem; line-height:1.15; text-align:left; padding:6px 10px; min-height:54px; display:flex; align-items:center; gap:9px; }
+.choice button::before{ content:""; width:18px; height:18px; border-radius:50%; border:2.5px solid currentColor; flex:none; }
+.choice button.on{ background:#443820; color:var(--secondary); }
+.choice button.on::before{ background:radial-gradient(circle,var(--secondary) 45%,transparent 50%); }
+.choice button:active:not(:disabled){ transform:none; box-shadow:none; background:var(--line); }
+.choice button:disabled{ opacity:1; color:#77728f; }
+.choice button:focus-visible{ outline-offset:-5px; }
+.choice button svg{ width:38px; height:38px; flex:none; }
+/* 4. On/off switch */
+button.switch{ background:transparent; border-color:transparent; color:var(--text); box-shadow:none; padding:0; display:inline-flex; align-items:center; gap:12px; }
+button.switch:active:not(:disabled){ transform:none; box-shadow:none; }
+button.switch i{ position:relative; width:62px; height:34px; border-radius:99px; background:var(--line); border:2px solid var(--edge); flex:none; }
+button.switch i::after{ content:""; position:absolute; left:3px; top:3px; width:24px; height:24px; border-radius:50%; background:var(--text); transition:left .2s ease; }
+button.switch.on i{ background:var(--success); border-color:var(--success); }
+button.switch.on i::after{ left:31px; background:#17151F; }
+button.switch b{ color:var(--dim); font-weight:700; }
+button.switch.on b{ color:var(--success); }
+
+/* === TEXT FIELDS === */
+input[type=text],textarea{ width:100%; font:600 1.06rem/1.45 'Nunito Sans',system-ui,sans-serif; color:var(--text); background:var(--bg); border:2px solid var(--edge); border-radius:12px; padding:11px 13px; }
+textarea{ resize:vertical; min-height:108px; }
+
+/* === QUIZ === */
+.quiz{ padding:18px 0; border-top:1px solid var(--line); }
+.quiz p{ font-weight:800; margin-bottom:10px; }
+.quiz .answers{ display:grid; gap:10px; }
+.quiz .answers button{ text-align:left; background:transparent; color:var(--text); border:2px solid var(--edge); border-radius:14px; box-shadow:none; font:600 1.04rem/1.35 'Nunito Sans',system-ui,sans-serif; padding:10px 16px; }
+.quiz .answers button:active:not(:disabled){ transform:none; background:var(--line); }
+.quiz .answers button.right{ border-color:var(--success); background:rgba(110,231,183,.15); opacity:1; }
+.quiz .answers button.tried{ border-style:dashed; color:var(--dim); }
+.quiz .msg{ min-height:1.6em; margin:10px 0 0; font-weight:600; color:var(--success); }
+.go{ display:inline-flex; align-items:center; min-height:54px; padding:0 24px; border-radius:99px; background:var(--text); color:#17151F; font-weight:800; font-size:1.12rem; text-decoration:none; }
+footer{ color:var(--dim); text-align:center; padding-top:10px; }
+@media (prefers-reduced-motion:reduce){ html{ scroll-behavior:auto; } *,*::before,*::after{ transition-duration:.01ms !important; } }
+@media (max-width:560px){ .choice button{ padding:6px 7px; gap:6px; font-size:.96rem; } }
+/* Phones held sideways: film and choices side by side, sized so the film and its Play button fit */
+@media (orientation:landscape) and (max-height:500px){
+  html{ scroll-padding-top:8px; }
+  .topbar{ position:static; }
+  .split{ grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:start; }
+  .viewer > .screen{ width:min(100%,calc((100vh - 136px)*16/9)); margin:0 auto; }
+  .subtitle{ min-height:3em; padding-top:6px; font-size:1rem; }
+}
+
+/* === THIS PAGE === */
+.curve{ position:relative; height:clamp(76px,13vh,120px); background:var(--bg); border-radius:14px; margin:16px 0 0; overflow:hidden; }
+.curve::before{ content:"How much we wonder"; position:absolute; left:14px; top:6px; font-size:.85rem; font-weight:700; color:var(--dim); }
+.sentence{ font:800 clamp(1.25rem,3.4vw,1.7rem)/1.35 'Baloo 2',system-ui,sans-serif; margin:0 0 16px; }
+.sentence em{ font-style:normal; color:var(--secondary); }
+.fields{ display:grid; gap:16px; margin-bottom:20px; }
+.parts{ display:grid; gap:18px; margin-bottom:22px; }
+@media (min-width:760px){ .fields{ grid-template-columns:1fr 1fr; } .parts{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+.part{ background:var(--bg); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.part h3{ color:var(--secondary); }
+.part .alt{ align-self:flex-start; }
+.pieces{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+.pieces span{ border:1px solid var(--line); border-radius:99px; padding:5px 13px; font-weight:700; font-size:.98rem; }
+.titlecard{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:rgba(13,12,19,.72); padding:20px; font:800 clamp(1.4rem,5vw,2.7rem)/1.2 'Baloo 2',system-ui,sans-serif; overflow-wrap:anywhere; }
+@media (max-width:520px){ #whoBox,#wantBox,#blockBox,#endBox,#whyBox{ --n:1 !important; } #whoBox,#wantBox,#blockBox{ --n:2 !important; } .choice button svg{ width:30px; height:30px; } .choice button{ padding:6px 8px; gap:7px; } }
+</style>
+</head>
+<body>
+<div class="topbar"><nav aria-label="Parts of this module">
+  <a class="home" href="../index.html" aria-label="All labs">⌂&nbsp;<span>All labs</span></a>
+  <a href="#see">1<span>&nbsp;See it</span></a><a href="#mix">2<span>&nbsp;Mix it</span></a><a href="#endings">3<span>&nbsp;Endings</span></a><a href="#make">4<span>&nbsp;Your story</span></a><a href="#quiz">5<span>&nbsp;Quiz</span></a>
+</nav></div>
+
+<div class="page">
+<header class="hero">
+  <span class="eyebrow">MODULE 01 · STORY LAB</span>
+  <h1>What turns an idea <em>into a story?</em></h1>
+  <p>Watch, try things, then make your own story. Go in order, and replay anything as many times as you like.</p>
+  <button class="switch" role="switch" id="sound" type="button"><i></i>Sound <b></b></button>
+</header>
+
+<main>
+<!-- ============ 1. SEE IT ============ -->
+<section class="card" id="see">
+  <div class="step-label">1 · SEE IT</div>
+  <h2>Same ball, same star, <em>two films</em></h2>
+  <p class="lead">In Film A, Dot has no problem. In Film B, Dot has a problem. Watch both. The yellow line under the film shows how much we wonder, <strong>"What will happen next?"</strong></p>
+  <div class="split">
+    <div class="viewer">
+      <div class="screen" id="seeScreen"></div>
+      <div class="subtitle" id="seeSub"></div>
+      <button type="button" id="seePlay">▶ Watch the film</button>
+      <div class="curve" id="seeCurve"></div>
+    </div>
+    <div class="controls">
+      <div><div class="label" id="lf">Pick a film</div><div class="choice" id="filmBox" role="group" aria-labelledby="lf"></div></div>
+      <div class="callout" id="seeNote" aria-live="polite">Watch Film A first, then Film B.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. PLAY WITH IT ============ -->
+<section class="card" id="mix">
+  <div class="step-label">2 · PLAY WITH IT</div>
+  <h2>Mix a <em>hero</em>, a <em>wish</em> and a <em>problem</em></h2>
+  <p class="lead">Most stories start with these three pieces. Change one piece and you get a new story. There are 64 to find here.</p>
+  <p class="sentence" id="mixLine"></p>
+  <div class="split">
+    <div class="viewer">
+      <div class="screen" id="mixScreen"></div>
+      <div class="subtitle" id="mixSub"></div>
+      <button type="button" id="mixPlay">▶ Watch the first try</button>
+    </div>
+    <div class="controls">
+      <div><div class="label" id="l1">Hero: who is it about?</div><div class="choice" id="whoBox" role="group" aria-labelledby="l1"></div></div>
+      <div><div class="label" id="l2">Wish: what do they want?</div><div class="choice" id="wantBox" role="group" aria-labelledby="l2"></div></div>
+      <div><div class="label" id="l3">Problem: what is in the way?</div><div class="choice" id="blockBox" role="group" aria-labelledby="l3"></div></div>
+      <button type="button" class="alt" id="mixRandom">Surprise me with a mix</button>
+    </div>
+  </div>
+  <div class="callout">The first try <strong>should fail</strong>. If it worked straight away, the story would be over.</div>
+</section>
+
+<!-- ============ 3. WHY IT MATTERS ============ -->
+<section class="card" id="endings">
+  <div class="step-label">3 · WHY IT MATTERS</div>
+  <h2>Four endings, <em>four feelings</em></h2>
+  <p class="lead">This is the story you mixed in part 2. The beginning and middle stay the same. Pick an ending and see how it feels. The yellow line shows how much we wonder.</p>
+  <div class="split">
+    <div class="viewer">
+      <div class="screen" id="endScreen"></div>
+      <div class="subtitle" id="endSub"></div>
+      <button type="button" id="endPlay">▶ Watch this ending</button>
+      <div class="curve" id="endCurve"></div>
+    </div>
+    <div class="controls">
+      <div><div class="label" id="l4">Pick an ending</div><div class="choice" id="endBox" role="group" aria-labelledby="l4"></div></div>
+      <div class="callout" id="endNote" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. TRY IT YOURSELF ============ -->
+<section class="card" id="make">
+  <div class="step-label">4 · TRY IT YOURSELF</div>
+  <h2>Make it <em>your story</em></h2>
+  <p class="lead">Your pieces from parts 2 and 3 are here. Give your hero a name, choose a reason, and change any words you want. The words appear under your film.</p>
+  <div class="pieces" id="pieces" role="group" aria-label="Your story pieces"></div>
+  <div class="fields">
+    <div><label class="label" for="heroName" style="display:block">Hero's name</label><input type="text" id="heroName" maxlength="16" autocomplete="off"></div>
+    <div><label class="label" for="filmTitle" style="display:block">Title of your film</label><input type="text" id="filmTitle" maxlength="40" autocomplete="off"></div>
+  </div>
+  <div style="margin-bottom:22px"><div class="label" id="l5">Why does the wish matter? A good reason makes us care.</div><div class="choice" id="whyBox" style="--n:3" role="group" aria-labelledby="l5"></div></div>
+  <div class="parts" id="parts"></div>
+  <div class="split">
+    <div class="viewer">
+      <div class="screen" id="makeScreen"></div>
+      <div class="subtitle" id="makeSub"></div>
+      <button type="button" id="makePlay">▶ Play my story</button>
+    </div>
+    <div class="controls">
+      <p class="small" id="saved">Your story is saved on this device as you go. Module 02 will turn it into a storyboard.</p>
+      <button type="button" class="alt" id="erase">Erase and start again</button>
+    </div>
+  </div>
+  <div class="callout"><strong>Away from the screen:</strong> tell your story to someone in three sentences. Stop after the middle and ask, "What do you think happens next?"</div>
+</section>
+
+<!-- ============ 5. QUIZ ============ -->
+<section class="card" id="quiz">
+  <div class="step-label">5 · QUICK QUIZ</div>
+  <h2>Three questions, <em>no score</em></h2>
+  <p class="lead">Try any answer. You can always try again.</p>
+  <div id="quizBox"></div>
+  <div id="after" hidden>
+    <div class="callout" style="margin-bottom:18px"><strong>You know the pieces of a story:</strong> a hero, a wish, a problem, a first try that fails, and an ending.</div>
+    <a class="go" href="camera-lab.html">Next: Storyboard &amp; Camera Lab →</a>
+  </div>
+</section>
+</main>
+<footer>Animation Production Lab · <a href="../index.html">See all labs</a></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ##### SHARED BLOCK START: identical in story-lab.html and camera-lab.html. Change both together. ##### */
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+
+/* =========================================================
+   ONE DEMO AT A TIME. A Play button shows its state:
+   "▶" ready, "■ Stop" with a filling bar while running, "↻" to play again
+   ========================================================= */
+let raf = 0, playing = null; // playing = {btn, rest}
+function face(btn, on, icon="▶"){
+  if(!btn.dataset.label){ btn.dataset.label = btn.textContent.replace(/^▶\s*/, ''); }
+  btn.classList.toggle('playing', on);
+  btn.style.setProperty('--p', 0);
+  btn.textContent = on ? '■ Stop' : `${icon} ${btn.dataset.label}`;
+}
+function stop(){ // cancel the running demo and put its picture back
+  cancelAnimationFrame(raf); raf = 0; hush();
+  if(playing){ const p = playing; playing = null; face(p.btn, false); p.rest(); }
+}
+// start() must call run(); rest() draws the resting picture
+function playButton(btn, start, rest){
+  face(btn, false);
+  btn.addEventListener('click', () => {
+    if(playing && playing.btn === btn){ stop(); return; }
+    stop(); wakeAudio(); start(); face(btn, true); playing = {btn, rest};
+    const box = btn.closest('.viewer').getBoundingClientRect(); // make sure the whole film can be seen
+    if(box.top < 56 || box.bottom > innerHeight) btn.closest('.viewer').scrollIntoView({block:'start'});
+  });
+}
+function run(seconds, onFrame, onDone){
+  const t0 = performance.now();
+  (function tick(now){
+    const t = Math.min(1, Math.max(0, ((now || t0) - t0) / (seconds*1000)));
+    onFrame(t*seconds);
+    if(playing) playing.btn.style.setProperty('--p', t);
+    if(t < 1){ raf = requestAnimationFrame(tick); return; }
+    raf = 0;
+    if(playing){ face(playing.btn, false, "↻"); playing = null; }
+    if(onDone) onDone();
+  })(t0);
+}
+document.addEventListener('visibilitychange', () => { if(document.hidden) stop(); });
+
+/* === CHOICES AND SWITCHES === */
+function setOn(b, on){
+  const isSwitch = b.classList.contains('switch');
+  b.classList.toggle('on', on);
+  b.setAttribute(isSwitch ? 'aria-checked' : 'aria-pressed', on);
+  if(isSwitch) $('b', b).textContent = on ? 'on' : 'off';
+}
+// Fills a .choice box. options = [[value, label, svg]]. Returns a function that changes the pick without calling onPick.
+function choice(box, options, value, onPick){
+  box.innerHTML = "";
+  const buttons = options.map(([v, label, pic]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = (pic || '') + '<span></span>';
+    $('span', b).textContent = label;
+    b.dataset.v = v;
+    b.addEventListener('click', () => { show(v); onPick(v); });
+    box.append(b);
+    return b;
+  });
+  const show = v => buttons.forEach(b => setOn(b, b.dataset.v === String(v)));
+  show(value);
+  return show;
+}
+
+/* === SAVING (stays on this device) === */
+const store = {
+  get(key){ try{ return JSON.parse(localStorage.getItem(key)); }catch(e){ return null; } },
+  set(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); return true; }catch(e){ return false; } },
+  drop(key){ try{ localStorage.removeItem(key); }catch(e){} }
+};
+
+/* =========================================================
+   SOUND
+   ========================================================= */
+let audio = null, out = null, soundOn = store.get('animlab.sound') !== false;
+function wakeAudio(){ // browsers only allow sound after a tap
+  if(!soundOn) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if(!audio && Ctx) audio = new Ctx();
+  if(audio) audio.resume();
+}
+function hush(){ if(out){ out.disconnect(); out = null; } }
+function tone(from, to, secs, volume, fadeIn=.01, type="triangle"){
+  if(!audio || !soundOn) return;
+  if(!out){ out = audio.createGain(); out.connect(audio.destination); }
+  const o = audio.createOscillator(), g = audio.createGain(), n = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, n);
+  o.frequency.exponentialRampToValueAtTime(to, n+secs);
+  g.gain.setValueAtTime(.0001, n);
+  g.gain.linearRampToValueAtTime(volume, n+fadeIn);
+  g.gain.exponentialRampToValueAtTime(.0001, n+secs);
+  o.connect(g).connect(out);
+  o.start(n); o.stop(n+secs);
+}
+function soundSwitch(btn){
+  setOn(btn, soundOn);
+  btn.addEventListener('click', () => { soundOn = !soundOn; store.set('animlab.sound', soundOn); if(soundOn) wakeAudio(); else hush(); setOn(btn, soundOn); });
+}
+
+/* =========================================================
+   DRAWING: characters stand on (0,0) and are about 80 tall; things are centered on (0,0)
+   ========================================================= */
+const INK = "#17151F";
+function faceSvg(mood, [gx, gy]){
+  const eyes = mood === "joy"
+    ? `<path d="M-20 -4 q7 -10 14 0 M6 -4 q7 -10 14 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
+    : `<circle cx="-13" cy="-6" r="${mood==='wow'?7.5:6}" fill="${INK}"/><circle cx="13" cy="-6" r="${mood==='wow'?7.5:6}" fill="${INK}"/>`;
+  const brow = {determined:"M-23 -21 L-7 -14 M23 -21 L7 -14", sad:"M-23 -14 L-8 -21 M23 -14 L8 -21"}[mood];
+  const mouth = {happy:"M-12 11 Q0 23 12 11", joy:"M-14 8 Q0 28 14 8 Z", sad:"M-10 18 Q0 9 10 18", flat:"M-9 14 H9", determined:"M-10 14 H10"}[mood];
+  return `<g transform="translate(${gx} ${gy})">${eyes}${brow ? `<path d="${brow}" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>` : ''}`+
+    (mood === "wow" ? `<ellipse cy="15" rx="6" ry="8" fill="${INK}"/>` : `<path d="${mouth}" fill="${mood==='joy'?INK:'none'}" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`)+`</g>`;
+}
+const WHO = {
+  ball:{ name:"Dot", friend:"robot", label:"Dot the ball", body:'<circle cy="-40" r="40" fill="#FF5A4E"/>' },
+  robot:{ name:"Bolt", friend:"cat", label:"Bolt the robot", body:'<path d="M0 -78 V-92" stroke="#cfd9f2" stroke-width="5"/><circle cy="-94" r="6" fill="#FFC53D"/><rect x="-46" y="-52" width="92" height="20" rx="8" fill="#6f8fd6"/><rect x="-37" y="-78" width="74" height="64" rx="14" fill="#8FB4FF"/><circle cx="-20" cy="-9" r="9" fill="#cfd9f2"/><circle cx="20" cy="-9" r="9" fill="#cfd9f2"/>' },
+  cat:{ name:"Mochi", friend:"dino", label:"Mochi the cat", body:'<path d="M32 -14 q34 2 26 -36" fill="none" stroke="#F5A65B" stroke-width="11" stroke-linecap="round"/><path d="M-35 -48 L-32 -88 L-8 -70 Z M35 -48 L32 -88 L8 -70 Z" fill="#F5A65B"/><rect x="-38" y="-74" width="76" height="74" rx="34" fill="#F5A65B"/><path d="M-50 -30 H-34 M-50 -38 L-34 -34 M50 -30 H34 M50 -38 L34 -34" stroke="#F4F1EA" stroke-width="2.5"/>' },
+  dino:{ name:"Fern", friend:"ball", label:"Fern the dinosaur", body:'<path d="M-20 -6 Q-58 0 -68 -26 Q-46 -26 -34 -44 Z" fill="#4fbf92"/><path d="M-36 -62 l-14 -8 l12 -12 l-2 -12 l16 4 l6 -12 l10 12" fill="#FFC53D"/><rect x="-37" y="-84" width="74" height="84" rx="30" fill="#6EE7B7"/><ellipse cy="-14" rx="21" ry="13" fill="#c9f7e3"/>' }
+};
+function starPoints(r){
+  let p = "";
+  for(let i=0;i<10;i++){ const a = -Math.PI/2 + i*Math.PI/5, d = i%2 ? r*.45 : r; p += `${(d*Math.cos(a)).toFixed(1)},${(d*Math.sin(a)).toFixed(1)} `; }
+  return p;
+}
+const WANT = {
+  star:{ a:"a star", the:"the star", svg:`<polygon points="${starPoints(34)}" fill="#FFC53D"/>` },
+  pizza:{ a:"the last slice of pizza", the:"the pizza", svg:'<path d="M-28 -22 Q0 -36 28 -22 L0 30 Z" fill="#FFC53D"/><path d="M-30 -20 Q0 -38 30 -20" fill="none" stroke="#c9824a" stroke-width="10" stroke-linecap="round"/><circle cx="-7" cy="-10" r="6" fill="#d8402f"/><circle cx="10" cy="-7" r="6" fill="#d8402f"/><circle cx="0" cy="10" r="5" fill="#d8402f"/>' },
+  puppy:{ a:"a lost puppy", the:"the puppy", svg:`<ellipse cy="14" rx="24" ry="15" fill="#c9824a"/><circle cy="-8" r="21" fill="#e0a26c"/><ellipse cx="-20" cy="-6" rx="7" ry="14" fill="#8a5630"/><ellipse cx="20" cy="-6" rx="7" ry="14" fill="#8a5630"/><circle cx="-7" cy="-11" r="3.5" fill="${INK}"/><circle cx="7" cy="-11" r="3.5" fill="${INK}"/><ellipse cy="-2" rx="5" ry="3.5" fill="${INK}"/>` },
+  rocket:{ a:"a toy rocket", the:"the rocket", svg:'<path d="M-12 14 L-24 28 L-10 24 M12 14 L24 28 L10 24" fill="#FF5A4E"/><path d="M0 -36 Q18 -14 12 24 H-12 Q-18 -14 0 -36 Z" fill="#F4F1EA"/><circle cy="-6" r="7" fill="#5b86e0"/><path d="M-6 26 L0 36 L6 26 Z" fill="#FFC53D"/>' }
+};
+function person(who, p){
+  return `<g transform="translate(${p.x} ${p.y}) rotate(${p.rot||0}) scale(${p.sx||1} ${p.sy||1})">${WHO[who].body}<g transform="translate(0 -42)">${faceSvg(p.mood, p.gaze||[0,0])}</g></g>`;
+}
+const thing = (want, x, y, size=1, rot=0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${size})">${WANT[want].svg}</g>`;
+const headIcon = who => `<svg viewBox="-70 -104 140 112" aria-hidden="true">${person(who, {x:0,y:0,mood:"happy"})}</svg>`;
+const thingIcon = want => `<svg viewBox="-40 -40 80 80" aria-hidden="true">${thing(want,0,0)}</svg>`;
+
+function dragon(x, eye){ // eye: 0 asleep, 1 awake
+  return `<g transform="translate(${x} 380)"><path d="M96 -14 Q150 -8 128 -56" fill="none" stroke="#8a66d6" stroke-width="16" stroke-linecap="round"/><path d="M20 -78 Q40 -140 92 -118 Q74 -96 78 -62 Z" fill="#6d4db5"/>`+
+    `<ellipse cx="34" cy="-42" rx="78" ry="44" fill="#8a66d6"/><path d="M-10 -80 l12 -18 l10 16 l14 -18 l10 18" fill="#FFC53D"/><ellipse cx="-50" cy="-30" rx="46" ry="30" fill="#9f7ee6"/><path d="M-40 -56 l6 -24 l12 20 Z" fill="#F4F1EA"/>`+
+    `<circle cx="-84" cy="-34" r="4" fill="${INK}"/><path d="M-90 -14 q20 10 44 2" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`+
+    (eye > .3 ? `<ellipse cx="-54" cy="-40" rx="10" ry="${10*eye}" fill="#FFC53D"/><ellipse cx="-57" cy="-40" rx="3.5" ry="${8*eye}" fill="${INK}"/>` : `<path d="M-64 -40 q10 8 20 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`)+`</g>`;
+}
+
+/* =========================================================
+   THE STORY FILM: one story in, one picture out for any second
+   story = {who, want, block, end, name, why, words}
+   ========================================================= */
+const BLOCK = {
+  shelf:{ label:"High shelf", but:"it is on a very high shelf", at:[688,166], low:380, friendX:752, friendY:200 },
+  gap:{ label:"Deep gap", but:"a deep gap is in the way", at:[685,346], low:200, friendX:752, friendY:380 },
+  dragon:{ label:"Sleeping dragon", but:"a dragon is asleep in front of it", at:[695,346], low:150, friendX:755, friendY:380 },
+  box:{ label:"Locked box", but:"it is locked in a glass box", at:[605,330], low:420, friendX:735, friendY:380 },
+  none:{ label:"No problem", but:"", at:[580,346], low:170, friendX:700, friendY:380 }
+};
+const ENDS = { clever:"A clever idea", friend:"A friend helps", luck:"Pure luck", surprise:"A surprise" };
+const WHY = { friend:["For a friend","a friend needs it"], last:["The only one","there is not another one anywhere"], prove:["To prove it","everyone said it was impossible"] };
+const T = { wish:1.6, tryIt:3.5, low:7.5, end:9, done:14, plainDone:6 }; // seconds when each part starts
+const TRY_PIC = {shelf:6.45, gap:5.6, dragon:5.8, box:5.6}; // the clearest moment of each first try
+const nameOf = st => (st.name || "").trim() || WHO[st.who].name;
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const safe = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); // typed words are shown as plain text
+
+// The suggested words for each part
+function words(st){
+  const N = nameOf(st), w = WANT[st.want], F = WHO[WHO[st.who].friend].name;
+  const tries = {
+    shelf:`${N} jumps as high as possible. Too low!`, gap:`${N} runs at the gap and stops at the edge. Too wide!`,
+    dragon:`${N} tiptoes closer. The dragon opens one eye!`, box:`${N} pulls and pulls. The box stays shut.`, none:""
+  };
+  const clever = {
+    shelf:`${N} stacks two boxes, climbs up and reaches ${w.the}.`, gap:`${N} lays a plank across the gap and walks over to ${w.the}.`,
+    dragon:`${N} sings a lullaby. The dragon sleeps deeply, and ${N} tiptoes past to ${w.the}.`, box:`${N} finds the key and opens the box.`, none:""
+  };
+  const ends = {
+    clever:clever[st.block], friend:`${F} comes from the other side and throws ${w.the} to ${N}.`,
+    luck:`Suddenly, ${w.the} comes to ${N} all by itself.`, surprise:`${N} stops trying. Then ${F} comes to look too. Now ${N} has a new friend.`
+  };
+  return {
+    wish:`${N} wants ${w.a}${st.why ? `, because ${WHY[st.why][1]}` : ''}.`,
+    but:st.block === "none" ? `${N} wants ${w.a}. It is right there.` : `But ${BLOCK[st.block].but}.`,
+    begin:`${N} wants ${w.a}${st.why ? `, because ${WHY[st.why][1]}` : ''}. But ${BLOCK[st.block].but}.`,
+    middle:tries[st.block], low:`${N} stops to think.`, end:ends[st.end]
+  };
+}
+
+// tr(s, t0,v0, t1,v1, ...): a value that moves smoothly between moments
+function tr(s, ...k){
+  if(s <= k[0]) return k[1];
+  for(let i=2;i<k.length;i+=2) if(s <= k[i]){ const p = (s-k[i-2])/(k[i]-k[i-2]), e = p*p*(3-2*p); return k[i-1] + (k[i+1]-k[i-1])*e; }
+  return k[k.length-1];
+}
+const arc = (s, a, b) => s <= a || s >= b ? 0 : 4*((s-a)/(b-a))*(1-(s-a)/(b-a)); // 0, up to 1, back to 0
+const between = (s, a, b) => s >= a && s < b;
+function hops(v, x, y, list){ // list of [start, end, x, y]
+  for(const [a, b, x1, y1] of list){
+    if(v < a) return {x, y};
+    if(v < b){ const p = (v-a)/(b-a); return {x:x+(x1-x)*p, y:y+(y1-y)*p-46*arc(v,a,b)}; }
+    x = x1; y = y1;
+  }
+  return {x, y};
+}
+const heroX = (st, s) => {
+  if(s < T.tryIt || st.block === "none") return st.block === "none" ? tr(s, 0,-60, 1.2,170, 2.4,170, 3.9,495) : tr(s, 0,-60, 1.2,170);
+  const u = s - T.tryIt, v = s - T.end;
+  if(v < 0) return { shelf:tr(u, 0,170, 1.1,480, 3.3,480, 4,380), gap:tr(u, 0,170, 1.4,285, 2.7,285, 3.7,200),
+    dragon:tr(u, 0,170, 1.9,335, 2.5,335, 3,150), box:tr(u, 0,170, 1.2,486, 3.2,486, 4,420) }[st.block];
+  const low = BLOCK[st.block].low;
+  if(st.end !== "clever") return low;
+  return { shelf:low, gap:tr(v, 1.6,low, 3.4,600), dragon:tr(v, 1.6,low, 3.5,618), box:tr(v, .7,low, 1.5,320, 1.8,320, 2.7,486) }[st.block];
+};
+// Where everything is at second s
+function state(st, s){
+  const B = st.block, [gx, gy] = BLOCK[B].at, u = s - T.tryIt, v = s - T.end;
+  const h = { x:heroX(st, s), y:380, sx:1, sy:1, rot:0, mood:"happy", gaze:[0,0] };
+  const g = { x:gx, y:gy, size:1, rot:0 };
+  const f = { eye:0, lid:0, shake:0 }; // everything else in the picture
+  const speed = Math.abs(heroX(st, s+.04) - heroX(st, s-.04));
+  if(speed > .8) h.y -= Math.min(1, speed/6) * 9 * Math.abs(Math.sin(s*10));
+  const look = Math.min(1, Math.max(0, (s-1.2)/.4)), dy = gy < 250 ? -8 : -1;
+  h.gaze = [7*look, dy*look];
+  f.bubble = B !== "none" || s < 3 ? tr(s, 1.6,0, 1.9,1, 3,1, 3.3,0) : 0;
+  let lift = 0, joyFrom = 99; // lift: 0 = the thing is in its place, 1 = held above the hero
+
+  if(B === "none"){ lift = tr(s, 4,0, 4.6,1); joyFrom = 4.6; }
+  else if(u >= 0 && v < 0){ // MIDDLE: the first try, then a low moment
+    h.mood = "determined";
+    if(B === "shelf"){
+      const j = 80*arc(u,1.45,2.15) + 104*arc(u,2.6,3.35);
+      const press = arc(u,1.15,1.5) + arc(u,2.1,2.35) + arc(u,2.35,2.65) + arc(u,3.3,3.5);
+      h.y -= j; h.sy = 1 - .28*press + (j > 8 ? .08 : 0); h.sx = 1 + .25*press - (j > 8 ? .06 : 0);
+      if(j > 8) h.mood = "wow";
+    }
+    if(B === "gap"){ const w = arc(u,1.4,2.8); h.rot = w*9*Math.sin(u*13); if(between(u,1.4,2.8)){ h.mood = "wow"; h.gaze = [8,8]; } f.pebble = u - 1.5; }
+    if(B === "dragon"){ f.eye = tr(u, 1.9,0, 2.15,1, 3.3,1, 3.8,0); if(u > 2) h.mood = "wow"; if(u < 1.9) h.sy = .92; }
+    if(B === "box" && between(u,1.4,3)){ f.shake = 4*Math.sin(u*28); h.rot = -9 + 3*Math.sin(u*28); h.x += f.shake; }
+    if(s > T.low - .3){ h.mood = "sad"; const d = tr(s, T.low-.3,0, T.low+.2,1); h.sy = 1-.09*d; h.sx = 1+.06*d; h.rot = 0; f.dots = tr(s, T.low+.2,0, T.low+.5,1); }
+  } else if(v >= 0){ // END: one of four endings
+    if(st.end === "clever"){
+      f.bulb = tr(v, 0,0, .25,1, 1.3,1, 1.6,0); h.mood = v < 3 ? "determined" : "happy"; if(v < 1) h.mood = "wow";
+      lift = tr(v, 3.6,0, 4.1,1); joyFrom = 13.1;
+      if(B === "shelf"){ f.boxes = [tr(v, .7,-430, 1.2,0), tr(v, 1,-430, 1.5,0)]; const p = hops(v, 380,380, [[1.8,2.25,470,310],[2.4,2.85,531,240],[3,3.5,618,200]]); h.x = p.x; h.y = p.y; }
+      if(B === "gap") f.plank = tr(v, .7,-430, 1.4,0);
+      if(B === "dragon"){ f.notes = v; if(between(v,.6,1.6)) h.mood = "joy"; h.sy = v > 1.6 && v < 3.5 ? .92 : 1; }
+      if(B === "box"){ f.key = v < 1.6 ? [320, 366] : v < 2.9 ? [h.x, h.y-102] : null; f.lid = tr(v, 2.8,0, 3.2,1); lift = tr(v, 3.2,0, 3.9,1); }
+    } else if(st.end === "surprise"){
+      const F = f.friend = { x:tr(v, 1,-80, 2.4,h.x-102), y:380, mood:"happy", gaze:[7,dy] };
+      if(v < 2.4) F.y -= 9*Math.abs(Math.sin(s*10)) * (v > 1 ? 1 : 0);
+      h.mood = v < 1.2 ? "sad" : v < 2.4 ? "wow" : "happy";
+      h.gaze = between(v,1.2,3.2) ? [-9,0] : [7,dy];
+      f.heart = tr(v, 2.9,0, 3.3,1); f.heartX = h.x - 51;
+    } else { // the thing comes to the hero: thrown by a friend, or by pure luck
+      const thrown = st.end === "friend", a = thrown ? 2 : .7, b = thrown ? 3 : 1.7;
+      if(thrown) f.friend = { x:tr(v, .4,880, 1.4,BLOCK[B].friendX), y:BLOCK[B].friendY - (v < 1.4 && v > .4 ? 9*Math.abs(Math.sin(s*10)) : 0), mood:v > 3 ? "joy" : "happy", gaze:[-8,0] };
+      f.lid = tr(v, a-.5,0, a-.1,1);
+      lift = Math.min(1, Math.max(0, (v-a)/(b-a))); g.toss = arc(v, a, b) * (thrown || gy > 250 ? 150 : 30); g.rot = 360*lift*(thrown ? -1 : 0);
+      h.mood = v < a ? "sad" : lift < 1 ? "wow" : thrown ? "joy" : "flat"; joyFrom = thrown ? T.end + b : 99;
+      if(thrown && between(v,.6,a)) h.mood = "wow";
+    }
+  }
+  if(s > joyFrom){ h.mood = "joy"; const high = B === "shelf" && st.end === "clever"; h.y = (high ? 200 : 380) - (s < joyFrom + 1.4 ? (high ? 12 : 26)*arc((s-joyFrom)%.7, 0, .5) : 0); f.sparkle = Math.min(1, (s-joyFrom)*3); }
+  if(lift > 0){
+    const ty = h.y - (st.who === "robot" ? 134 : 118);
+    g.x = gx + (h.x-gx)*lift; g.y = gy + (ty-gy)*lift - (g.toss||0);
+  }
+  return {h, g, f, lift};
+}
+// The world at second s, as SVG shapes in an 800 x 450 space
+function world(st, s){
+  const {h, g, f} = state(st, s), B = st.block;
+  let out = `<rect x="-60" y="-60" width="920" height="570" fill="#2a2740"/><path d="M-60 330 Q80 240 230 300 T520 280 T860 300 V400 H-60 Z" fill="#322e4c"/>`+
+    `<g fill="#5a5578"><circle cx="70" cy="60" r="3"/><circle cx="210" cy="110" r="2.5"/><circle cx="330" cy="45" r="3"/><circle cx="455" cy="95" r="2.5"/><circle cx="560" cy="40" r="3"/><circle cx="745" cy="70" r="2.5"/></g>`;
+  out += B === "gap"
+    ? `<rect x="-60" y="380" width="920" height="130" fill="#07060b"/><path d="M-60 380 H330 L318 510 H-60 Z M570 380 H860 V510 H586 Z" fill="#14121c"/><path d="M-60 380 H330 M570 380 H860" stroke="#4a4566" stroke-width="4"/>`
+    : `<rect x="-60" y="380" width="920" height="130" fill="#14121c"/><path d="M-60 380 H860" stroke="#4a4566" stroke-width="3"/>`;
+  if(B === "shelf") out += '<path d="M640 216 v26 M770 216 v26" stroke="#7d5334" stroke-width="10" stroke-linecap="round"/><rect x="568" y="200" width="300" height="18" rx="5" fill="#a9744f"/>';
+  if(f.boxes) out += `<g fill="#c98f5e" stroke="#7d5334" stroke-width="4"><rect x="438" y="${310+f.boxes[0]}" width="62" height="70"/><g transform="translate(0 ${f.boxes[1]})"><rect x="500" y="310" width="62" height="70"/><rect x="500" y="240" width="62" height="70"/></g></g>`;
+  if(f.plank !== undefined) out += `<rect x="312" y="${370+f.plank}" width="276" height="13" rx="3" fill="#c98f5e" stroke="#7d5334" stroke-width="3"/>`;
+  if(B === "box") out += `<rect x="${535+f.shake}" y="272" width="140" height="106" fill="#8FB4FF" opacity=".16"/>`;
+  const item = thing(st.want, g.x + (B === "box" && g.y > 320 ? f.shake : 0), g.y, g.size, g.rot);
+  if(f.friend) out += person(WHO[st.who].friend, f.friend);
+  if(B === "dragon"){
+    out += dragon(500, f.eye);
+    if(f.eye < .3){ const big = f.notes > 1.6 ? 1.6 : 1; out += `<g fill="#bcb8cc" font-family="Baloo 2,sans-serif" font-weight="800"><text x="425" y="318" font-size="${22*big}">z</text><text x="443" y="292" font-size="${30*big}">z</text></g>`; }
+  }
+  out += item;
+  if(B === "box"){
+    const x = 535+f.shake;
+    out += `<rect x="${x}" y="272" width="140" height="106" fill="none" stroke="#a9c2f5" stroke-width="4"/><path d="M${x+14} 290 v40" stroke="#dfe8fb" stroke-width="4" stroke-linecap="round" opacity=".7"/>`+
+      `<rect x="${x-5}" y="260" width="150" height="13" rx="4" fill="#a9c2f5" transform="rotate(${95*f.lid} ${x+145} 268)"/>`+
+      (f.lid < .1 ? `<path d="M${x+106} 292 v-9 a10 10 0 0 1 20 0 v9" fill="none" stroke="#FFC53D" stroke-width="5"/><rect x="${x+100}" y="290" width="32" height="25" rx="5" fill="#FFC53D"/><circle cx="${x+116}" cy="302" r="4" fill="${INK}"/>` : '');
+  }
+  if(f.key) out += `<g transform="translate(${f.key[0]} ${f.key[1]})" fill="none" stroke="#FFC53D" stroke-width="6" stroke-linecap="round"><circle cx="-12" r="8"/><path d="M-3 0 H20 M12 0 v8 M19 0 v7"/></g>`;
+  out += person(st.who, h);
+  const top = h.y - (st.who === "robot" ? 104 : 90);
+  if(f.pebble > 0 && f.pebble < 1.2) out += `<g fill="#4a4566"><circle cx="336" cy="${384+90*f.pebble*f.pebble}" r="5"/><circle cx="345" cy="${380+120*f.pebble*f.pebble}" r="3.5"/></g>`;
+  if(f.bubble > .02) out += `<g transform="translate(${h.x+62} ${top-52}) scale(${f.bubble})"><circle cx="-36" cy="44" r="6" fill="#F4F1EA"/><circle cx="-24" cy="30" r="9" fill="#F4F1EA"/><ellipse cx="22" cy="-10" rx="58" ry="42" fill="#F4F1EA"/>${st.want === "rocket" ? '<circle cx="22" cy="-10" r="36" fill="#cfd9f2"/>' : ''}${thing(st.want,22,-10,.85)}</g>`;
+  if(f.dots > 0) out += `<g fill="#F4F1EA" opacity="${f.dots}"><circle cx="${h.x-16}" cy="${top-14}" r="5"/><circle cx="${h.x}" cy="${top-14}" r="5"/><circle cx="${h.x+16}" cy="${top-14}" r="5"/></g>`;
+  if(f.bulb > .02) out += `<g transform="translate(${h.x} ${top-32}) scale(${f.bulb})"><circle cy="-6" r="19" fill="#FFC53D"/><rect x="-8" y="13" width="16" height="10" rx="3" fill="#F4F1EA"/><path d="M-32 -8 h-8 M32 -8 h8 M0 -34 v-8 M-23 -28 l-6 -6 M23 -28 l6 -6" stroke="#FFC53D" stroke-width="4" stroke-linecap="round"/></g>`;
+  if(f.notes > .5 && f.notes < 3.4) for(let i=0;i<4;i++){ const q = (f.notes-.5)/2 - i*.22; if(q > 0 && q < 1) out += `<text x="${190+i*14+230*q}" y="${280-60*Math.sin(q*3)}" font-size="38" fill="#FFC53D" opacity="${1-q*q}">♪</text>`; }
+  if(f.heart > .02) out += `<path transform="translate(${f.heartX} ${380-128}) scale(${f.heart})" d="M0 16 C-34 -8 -18 -32 0 -14 C18 -32 34 -8 0 16 Z" fill="#FF8FA3"/>`;
+  if(f.sparkle) out += `<g stroke="#F4F1EA" stroke-width="4" stroke-linecap="round" opacity="${f.sparkle}" transform="translate(${g.x} ${g.y})"><path d="M-48 -14 h-11 M48 -14 h11 M-37 -38 l-8 -8 M37 -38 l8 -8"/></g>`;
+  return out;
+}
+const FULL = [0,0,800,450];
+const picture = (st, s, view=FULL, label="Picture from the story", over="") => `<svg viewBox="${view.map(n => n.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label}">${world(st, s)}${over}</svg>`;
+
+// Which words belong to second s
+function subtitleAt(st, s, custom){
+  const w = words(st), c = custom || [];
+  if(st.block === "none") return s < 2.4 ? w.but : s < 4.4 ? `${nameOf(st)} goes and gets it.` : "The end.";
+  if(s < T.tryIt) return c[0] || (s < 1.9 ? w.wish : w.but);
+  if(s < T.low) return c[1] || w.middle;
+  if(s < T.end) return w.low;
+  return c[2] || w.end;
+}
+// Music and effects: [second, from pitch, to pitch, length, volume, fade-in]
+function cues(st){
+  const n = (t, p, l=.5, v=.15, f=.02) => [t, p, p, l, v, f];
+  const list = [n(0,196,2.6,.08,.5), n(0,294,2.6,.06,.6), n(1.6,392), n(1.85,494), n(2.1,587,.9)];
+  if(st.block === "none") return [...list, n(4.1,392,.5), n(4.35,494,.9)];
+  list.push(n(2.9,147,1,.14,.2), ...({
+    shelf:[[4.95,250,650,.4,.18],[5.65,150,60,.25,.25],[6.1,250,760,.45,.18],[6.85,130,50,.3,.3]],
+    gap:[[4.9,700,300,.4,.12],[5.1,500,90,1.2,.1]], dragon:[n(3.9,330,.15),n(4.3,349,.15),n(4.7,370,.15),[5.45,90,60,1,.3]],
+    box:[[4.9,180,120,.2,.2],[5.3,180,120,.2,.2],[5.7,180,120,.2,.2],[6.1,180,110,.3,.25]]
+  }[st.block]), n(7.5,220,1.4,.14,.1), n(7.9,175,1.4,.14,.1));
+  const win = t => [n(t,392,.4,.18), n(t+.18,494,.4,.18), n(t+.36,587,.4,.18), n(t+.54,784,1.3,.2)];
+  if(st.end === "clever") list.push(n(9.05,880,.3), n(9.2,1175,.7), ...({
+    shelf:[[10.15,160,70,.2,.25],[10.45,160,70,.2,.25],[10.8,250,500,.3],[11.4,280,560,.3],[12,310,700,.4]], gap:[[10.35,160,60,.3,.28]],
+    dragon:[n(9.7,440,.5),n(10.1,392,.5),n(10.5,349,.5),n(10.9,330,.9)], box:[n(10.6,1047,.3),n(11.85,1568,.3),[11.95,300,700,.4]]
+  }[st.block].map(c => [c[0],c[1],c[2],c[3],c[4]||.15,c[5]||.02])), ...win(13));
+  if(st.end === "friend") list.push(n(9.6,330,.3), n(9.9,392,.3), [11,300,900,.8,.15], ...win(12));
+  if(st.end === "luck") list.push([9.7,700,250,.8,.14], n(10.8,262,.5));
+  if(st.end === "surprise") list.push(n(10.2,330,.4), n(10.6,392,.4), n(11.9,262,2,.1,.3), n(11.9,330,2,.1,.4), n(11.9,392,2,.1,.5), n(12.4,523,1.5,.1,.2));
+  return list.sort((a,b) => a[0]-b[0]);
+}
+// Plays seconds from..to. viewAt(s) moves the camera; onFrame(s) updates anything else.
+function playStory(st, screen, sub, from, to, {custom, viewAt, onFrame, onDone, over}={}){
+  const list = cues(st).filter(c => c[0] >= from && c[0] < to);
+  let i = 0;
+  run(to-from, e => {
+    const s = from + e;
+    screen.innerHTML = picture(st, s, viewAt ? viewAt(s) : FULL, "The story playing", over ? over(s) : "");
+    const text = subtitleAt(st, s, custom);
+    if(sub && sub.textContent !== text) sub.textContent = text;
+    while(i < list.length && s >= list[i][0]) tone(...list[i++].slice(1));
+    if(onFrame) onFrame(s);
+  }, onDone);
+}
+
+/* === QUIZ: calm, no score. questions = [question, [[answer, reply, right?]]] === */
+function quiz(box, questions, onAll){
+  let left = questions.length;
+  questions.forEach(([q, answers], k) => {
+    const d = document.createElement('div');
+    d.className = 'quiz';
+    d.innerHTML = '<p></p><div class="answers"></div><div class="msg" aria-live="polite"></div>';
+    $('p', d).textContent = `${k+1}. ${q}`;
+    answers.forEach(([text, reply, right]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = text;
+      b.addEventListener('click', () => {
+        $('.msg', d).textContent = reply;
+        b.classList.add(right ? 'right' : 'tried');
+        if(right){ $$('button', d).forEach(o => o.disabled = true); if(!--left && onAll) onAll(); }
+      });
+      $('.answers', d).append(b);
+    });
+    box.append(d);
+  });
+}
+/* === TOP BAR: highlight the part on screen === */
+function trackParts(){
+  const links = $$('.topbar a[href^="#"]');
+  const mark = () => {
+    let now = null;
+    links.forEach(a => { if($(a.getAttribute('href')).getBoundingClientRect().top < innerHeight*.45) now = a; });
+    if(innerHeight + scrollY > document.documentElement.scrollHeight - 40) now = links[links.length-1];
+    links.forEach(a => { a.classList.toggle('here', a === now); if(a === now) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current'); });
+  };
+  addEventListener('scroll', mark, {passive:true}); mark();
+}
+const STORY_KEY = 'animlab.story';
+const DOT_STORY = {who:"ball", want:"star", block:"shelf", end:"clever", why:"", name:"", title:"", words:["","",""]};
+function loadStory(){ // anything missing or unknown falls back to Dot's story
+  const s = store.get(STORY_KEY) || {}, st = Object.assign({}, DOT_STORY, s);
+  if(!WHO[st.who]) st.who = "ball"; if(!WANT[st.want]) st.want = "star";
+  if(!BLOCK[st.block] || st.block === "none") st.block = "shelf"; if(!ENDS[st.end]) st.end = "clever"; if(!WHY[st.why]) st.why = "";
+  st.words = [0,1,2].map(i => String((s.words || [])[i] || ""));
+  st.name = String(st.name || ""); st.title = String(st.title || "");
+  return st;
+}
+/* ##### SHARED BLOCK END ##### */
+
+const story = loadStory();
+if(!story.why) story.why = "friend";
+const saved = () => { if(!store.set(STORY_KEY, story)) $('#saved').textContent = "This browser is not saving (it may be in private mode). Your story will be here until you close the page."; };
+
+/* =========================================================
+   THE WONDER LINE: how curious each part of a film makes us.
+   These are hand-made shapes, not measurements.
+   ========================================================= */
+const START = [0,.1, 1.6,.15, 3.3,.42, 5.5,.6, 7,.72, 8,.6, 9,.68];
+const WONDER = {
+  none:[0,.1, 2,.2, 3.5,.17, 5,.07, 6,.05],
+  clever:[...START, 11,.9, 12.4,.97, 13.2,.5, 14,.15],
+  friend:[...START, 10.2,.85, 11.5,.8, 12.4,.35, 14,.12],
+  luck:[...START, 9.6,.7, 10.4,.2, 14,.05],
+  surprise:[...START, 10.2,.85, 11.6,.6, 14,.3]
+};
+function drawCurve(box, key, upTo, ghost){
+  const W = box.clientWidth || 600, H = box.clientHeight || 110, line = (k, end) => {
+    let d = "";
+    for(let s=0; s<=end+.001; s+=.1) d += `${d ? 'L' : 'M'}${(18+s/14*(W-36)).toFixed(1)} ${(H-16-tr(s, ...WONDER[k])*(H-46)).toFixed(1)} `;
+    return d;
+  };
+  const len = key === "none" ? 6 : 14, e = Math.min(upTo, len);
+  const x = 18+e/14*(W-36), y = H-16-tr(e, ...WONDER[key])*(H-46);
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="A line that shows how much we wonder what happens next"><path d="M18 ${H-10} H${W-18}" stroke="#3a3650" stroke-width="3"/>`+
+    (ghost ? `<path d="${line(ghost, ghost === 'none' ? 6 : 14)}" fill="none" stroke="#77728f" stroke-width="3" stroke-dasharray="6 7"/>` : '')+
+    `<path d="${line(key, e)}" fill="none" stroke="#FFC53D" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="7" fill="#FF5A4E"/></svg>`;
+}
+
+/* =========================================================
+   1. SEE IT: the same story without and with a problem
+   ========================================================= */
+let film = "A";
+const seen = {A:false, B:false};
+const filmStory = () => Object.assign({}, DOT_STORY, {block: film === "A" ? "none" : "shelf"});
+const ghostOf = () => film === "A" ? (seen.B && "clever") : (seen.A && "none");
+const curveKey = () => film === "A" ? "none" : "clever";
+function restSee(){
+  $('#seeScreen').innerHTML = picture(filmStory(), 1.4, FULL, film === "A" ? "Dot and a star on the floor" : "Dot and a star on a high shelf");
+  $('#seeSub').textContent = film === "A" ? "Film A: no problem" : "Film B: a problem";
+  drawCurve($('#seeCurve'), curveKey(), 0, ghostOf());
+}
+choice($('#filmBox'), [["A","A: No problem"],["B","B: A problem"]], film, v => { stop(); film = v; restSee(); });
+playButton($('#seePlay'), () => {
+  const st = filmStory(), key = curveKey(), ghost = ghostOf();
+  playStory(st, $('#seeScreen'), $('#seeSub'), 0, film === "A" ? T.plainDone : T.done, {
+    onFrame:s => drawCurve($('#seeCurve'), key, s, ghost),
+    onDone:() => {
+      seen[film] = true;
+      $('#seeNote').innerHTML = seen.A && seen.B
+        ? "Compare the two lines. In Film A we never wonder much. In Film B the <strong>problem</strong> makes us ask, \"Can Dot reach it?\" We keep watching to find out."
+        : film === "A" ? "Dot gets the star straight away. Nothing is wrong with that, but there is nothing to wonder about. <strong>Now watch Film B.</strong>"
+        : "Dot failed, had an idea, and tried again. <strong>Now watch Film A</strong> and compare the lines.";
+    }
+  });
+}, restSee);
+
+/* =========================================================
+   2. MIX IT: hero + wish + problem
+   ========================================================= */
+function restMix(){
+  $('#mixScreen').innerHTML = picture(story, 2.4, FULL, words(story).begin);
+  $('#mixSub').textContent = "Press the red button to see what happens.";
+}
+function drawMix(){
+  const w = WANT[story.want], line = $('#mixLine');
+  line.innerHTML = '<em></em> wants <em></em>, but <em></em>.';
+  const slots = $$('em', line);
+  slots[0].textContent = nameOf(story); slots[1].textContent = w.a; slots[2].textContent = BLOCK[story.block].but;
+  restMix();
+}
+const changed = () => { stop(); saved(); drawMix(); restEnd(); drawMake(); };
+const showWho = choice($('#whoBox'), Object.keys(WHO).map(k => [k, WHO[k].name, headIcon(k)]), story.who, v => { story.who = v; changed(); });
+const showWant = choice($('#wantBox'), [["star","Star"],["pizza","Pizza"],["puppy","Puppy"],["rocket","Rocket"]].map(o => [...o, thingIcon(o[0])]), story.want, v => { story.want = v; changed(); });
+const showBlock = choice($('#blockBox'), Object.keys(BLOCK).filter(k => k !== "none").map(k => [k, BLOCK[k].label]), story.block, v => { story.block = v; changed(); });
+playButton($('#mixPlay'), () => playStory(story, $('#mixScreen'), $('#mixSub'), 0, T.end-.05, {
+  onDone:() => { $('#mixSub').textContent = `What could ${nameOf(story)} do next? Think of an idea, then go to part 3.`; }
+}), restMix);
+$('#mixRandom').addEventListener('click', () => {
+  const pick = (o, now) => { const k = Object.keys(o).filter(x => x !== now && x !== "none"); return k[Math.floor(Math.random()*k.length)]; };
+  story.who = pick(WHO, story.who); story.want = pick(WANT, story.want); story.block = pick(BLOCK, story.block);
+  showWho(story.who); showWant(story.want); showBlock(story.block); changed();
+});
+
+/* =========================================================
+   3. ENDINGS
+   ========================================================= */
+const FEEL = {
+  clever:N => `<strong>It feels earned.</strong> ${N} failed first, then had an idea. The hero's own choice solved the problem. That is why this kind of ending is so common.`,
+  friend:N => `<strong>It feels warm.</strong> ${N} could not do it alone. It works best if we met the friend earlier in the story.`,
+  luck:N => `<strong>It can feel empty.</strong> ${N} did nothing, so the first try did not matter. Lucky endings can still be good for a joke.`,
+  surprise:N => `<strong>It makes us think.</strong> ${N} did not get the wish, but found something else. An ending does not need a win. It needs a change.`
+};
+function restEnd(){
+  $('#endScreen').innerHTML = picture(story, 8.6, FULL, words(story).low);
+  $('#endSub').textContent = words(story).low;
+  drawCurve($('#endCurve'), story.end, T.low);
+  $('#endNote').textContent = "Watch the ending, then read what it does to the story.";
+}
+const showEnd = choice($('#endBox'), Object.entries(ENDS), story.end, v => { stop(); story.end = v; saved(); restEnd(); drawMake(); });
+playButton($('#endPlay'), () => playStory(story, $('#endScreen'), $('#endSub'), T.low, T.done, {
+  onFrame:s => drawCurve($('#endCurve'), story.end, s),
+  onDone:() => { $('#endNote').innerHTML = FEEL[story.end](safe(nameOf(story))); }
+}), restEnd);
+
+/* =========================================================
+   4. YOUR STORY: three parts with words you can change
+   ========================================================= */
+const PARTS = [["Beginning","Who, what they want, and the problem.",2.4],["Middle","The first try goes wrong.",0],["End","How it finishes.",13.9]];
+$('#parts').innerHTML = PARTS.map((p,i) => `<div class="part"><h3>${p[0]}</h3><div class="screen"></div><label class="small" for="w${i}">${p[1]}</label><textarea id="w${i}" maxlength="180"></textarea><button type="button" class="alt" data-reset="${i}">Use the suggested words</button></div>`).join("");
+const suggested = i => { const w = words(story); return [w.begin, w.middle, w.end][i]; };
+function drawMake(){ // boxes you have not changed follow your choices; your own words stay
+  $('#pieces').innerHTML = "";
+  [`Hero: ${nameOf(story)}`, `Wish: ${WANT[story.want].a}`, `Problem: ${BLOCK[story.block].label.toLowerCase()}`, `Ending: ${ENDS[story.end].toLowerCase()}`].forEach(t => { const s = document.createElement('span'); s.textContent = t; $('#pieces').append(s); });
+  $('#heroName').placeholder = WHO[story.who].name;
+  $('#filmTitle').placeholder = suggestedTitle();
+  $$('#parts .part').forEach((p,i) => {
+    $('.screen', p).innerHTML = picture(story, i === 1 ? TRY_PIC[story.block] : PARTS[i][2], FULL, PARTS[i][0]);
+    const box = $('textarea', p);
+    if(document.activeElement !== box) box.value = story.words[i] || suggested(i);
+    $('button', p).hidden = !story.words[i];
+  });
+  restMake();
+}
+const suggestedTitle = () => cap1(`${nameOf(story)} and ${WANT[story.want].the}`);
+const titleOf = () => story.title.trim() || suggestedTitle();
+function restMake(){
+  $('#makeScreen').innerHTML = picture(story, 1.4, FULL, "The start of your film") + '<div class="titlecard"></div>';
+  $('.titlecard').textContent = titleOf();
+  $('#makeSub').textContent = "";
+}
+$$('#parts textarea').forEach((b,i) => {
+  b.addEventListener('input', () => { stop(); const v = b.value.trim(); story.words[i] = v === suggested(i) ? "" : v; $(`[data-reset="${i}"]`).hidden = !story.words[i]; saved(); });
+  b.addEventListener('blur', drawMake); // an empty box gets the suggested words back
+});
+$$('[data-reset]').forEach(b => b.addEventListener('click', () => { stop(); story.words[+b.dataset.reset] = ""; saved(); drawMake(); }));
+$('#heroName').value = story.name; $('#filmTitle').value = story.title;
+$('#heroName').addEventListener('input', e => { stop(); story.name = e.target.value; changed(); });
+$('#filmTitle').addEventListener('input', e => { stop(); story.title = e.target.value; saved(); restMake(); });
+const showWhy = choice($('#whyBox'), Object.keys(WHY).map(k => [k, WHY[k][0]]), story.why, v => { stop(); story.why = v; saved(); drawMake(); });
+playButton($('#makePlay'), () => playStory(story, $('#makeScreen'), $('#makeSub'), 0, T.done, {
+  custom:[0,1,2].map(i => story.words[i] || suggested(i)),
+  onDone:() => { $('#makeSub').textContent = "The end."; }
+}), restMake);
+
+/* Erasing needs two taps, so it cannot happen by accident */
+let armed = 0;
+$('#erase').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if(!armed){ b.textContent = "Tap again to erase your story"; armed = setTimeout(() => { armed = 0; b.textContent = "Erase and start again"; }, 4000); return; }
+  clearTimeout(armed); armed = 0; b.textContent = "Erase and start again";
+  stop();
+  Object.assign(story, DOT_STORY, {why:"friend", words:["","",""]});
+  store.drop(STORY_KEY);
+  $('#heroName').value = ""; $('#filmTitle').value = "";
+  showWho(story.who); showWant(story.want); showBlock(story.block); showEnd(story.end); showWhy(story.why);
+  drawMix(); restEnd(); drawMake();
+});
+
+/* =========================================================
+   5. QUIZ
+   ========================================================= */
+quiz($('#quizBox'), [
+  ["A cat wants a fish. The fish is on the cat's plate. What does this story need?", [
+    ["A second cat with the same fish", "Not yet. We still would not wonder what happens next."],
+    ["A problem that is in the way", "Yes! With a problem, we wonder if the cat will get the fish.", true],
+    ["A longer title", "Not yet. A title helps, but look at what is happening in the story."]]],
+  ["Why should the hero's first try fail?", [
+    ["So we wonder how they will solve it", "Yes! A failed try makes us curious, and it makes the ending matter more.", true],
+    ["So the hero looks silly", "Not quite. We usually like a hero more when they keep trying."],
+    ["Because films must be long", "Not quite. Dot's film is only 14 seconds long, and it still has a failed try."]]],
+  ["Which ending feels most earned?", [
+    ["The star falls down for no reason", "Not quite. That one is luck. The hero did nothing."],
+    ["The film stops before we find out", "Not quite. That leaves the question open."],
+    ["The hero learns from the failed try and has a new idea", "Yes! The hero's own choice changed what happened.", true]]]
+], () => { $('#after').hidden = false; });
+
+soundSwitch($('#sound'));
+restSee(); drawMix(); restEnd(); drawMake(); trackParts();
+})();
+</script>
+</body>
+</html>

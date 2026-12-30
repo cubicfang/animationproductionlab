@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Storyboard &amp; Camera Lab — Animation Production Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2317151F'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23FF5A4E'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* === PALETTE === */
+:root{
+  --bg:#17151F; --card:#211E2E; --line:#3a3650; --edge:#77728f;
+  --primary:#FF5A4E; --secondary:#FFC53D; --success:#6EE7B7;
+  --text:#F4F1EA; --dim:#bcb8cc;
+}
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; scroll-padding-top:76px; }
+body{ margin:0; background:var(--bg); color:var(--text); font:400 1.06rem/1.55 'Nunito Sans',system-ui,sans-serif; -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; }
+h1,h2,h3,button,.go{ font-family:'Baloo 2',system-ui,sans-serif; }
+h1,h2,h3,p{ margin:0; }
+h1{ font-size:clamp(2.1rem,6vw,3.4rem); line-height:1.1; font-weight:800; }
+h1 em,h2 em{ font-style:normal; color:var(--secondary); }
+h2{ font-size:clamp(1.6rem,4vw,2.1rem); line-height:1.2; font-weight:800; }
+h3{ font-size:1.2rem; line-height:1.3; }
+a{ color:var(--secondary); }
+svg{ display:block; width:100%; height:100%; }
+.page{ max-width:1080px; margin:0 auto; padding:0 max(16px,env(safe-area-inset-right)) 70px max(16px,env(safe-area-inset-left)); }
+
+/* === TOP BAR (always visible: where am I, and the way home) === */
+.topbar{ position:sticky; top:0; z-index:20; background:#0d0c13; border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top); }
+.topbar nav{ max-width:1080px; margin:0 auto; padding:8px 16px; display:flex; gap:8px; align-items:center; }
+.topbar a{ min-height:44px; padding:0 14px; display:flex; align-items:center; border-radius:99px; border:1px solid var(--line); color:var(--dim); text-decoration:none; font:700 .95rem 'Baloo 2',system-ui,sans-serif; white-space:nowrap; }
+.topbar a.home{ margin-right:auto; }
+.topbar a.here{ background:var(--success); border-color:var(--success); color:#17151F; }
+@media (max-width:700px){ .topbar a span{ display:none; } .topbar a{ min-width:44px; justify-content:center; padding:0 10px; } .topbar nav{ gap:6px; padding:8px 10px; } }
+
+/* === PAGE HEADER AND CARDS === */
+header.hero{ padding:36px 0 26px; }
+.eyebrow{ display:inline-block; font:700 .8rem 'JetBrains Mono',monospace; color:var(--success); border:1px solid var(--success); border-radius:99px; padding:4px 12px; margin-bottom:12px; }
+.hero p{ color:var(--dim); font-size:1.15rem; max-width:640px; margin:10px 0 16px; }
+section.card{ background:var(--card); border-radius:24px; padding:clamp(18px,3.4vw,32px); margin-bottom:28px; }
+.step-label{ font:700 .85rem 'JetBrains Mono',monospace; color:var(--primary); margin-bottom:4px; }
+.lead{ color:var(--dim); margin:8px 0 18px; max-width:760px; }
+.lead strong, .callout strong{ color:var(--text); }
+.split{ display:grid; gap:20px; }
+.split > *{ min-width:0; }
+@media (min-width:860px){ .split{ grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); align-items:start; } }
+.controls{ display:flex; flex-direction:column; gap:16px; align-items:stretch; }
+.row{ display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+.label{ font-weight:800; margin-bottom:6px; }
+.callout{ margin-top:18px; padding:14px 18px; border-left:5px solid var(--secondary); border-radius:0 14px 14px 0; background:#2b2739; color:var(--dim); }
+.controls .callout{ margin-top:0; }
+.small{ font-size:.95rem; color:var(--dim); }
+
+/* === SCREENS === */
+.screen{ position:relative; aspect-ratio:16/9; border-radius:18px; overflow:hidden; background:#2a2740; }
+.viewer{ display:flex; flex-direction:column; gap:0; background:var(--card); }
+@media (min-height:700px){ .viewer{ position:sticky; top:calc(61px + env(safe-area-inset-top)); z-index:2; padding:8px 0 12px; } } /* the film stays in view while you make choices */
+.subtitle{ min-height:3.4em; padding:10px 6px 0; text-align:center; font-weight:700; font-size:1.1rem; line-height:1.4; }
+
+/* === FOUR BUTTON TYPES (same as the overview) === */
+button{ cursor:pointer; touch-action:manipulation; font-weight:800; font-size:1.12rem; min-height:54px; padding:0 24px; border-radius:999px; color:#17151F; }
+[hidden]{ display:none !important; }
+button:disabled{ opacity:.35; cursor:default; }
+:focus-visible{ outline:3px solid var(--success); outline-offset:3px; }
+/* 1. Action (red, raised) */
+button{ background:var(--primary); border:2px solid var(--primary); box-shadow:0 5px 0 #a8342b; }
+button:active:not(:disabled){ transform:translateY(4px); box-shadow:0 1px 0 #a8342b; }
+button.playing{ background:linear-gradient(90deg,#C9443A calc(var(--p,0)*100%),#4f2024 0); border-color:#ff9a92; color:#fff; transform:translateY(4px); box-shadow:none; }
+/* 2. Helper (grey outline) */
+button.alt{ background:transparent; color:var(--text); border-color:var(--edge); box-shadow:none; font-size:1rem; min-height:48px; padding:0 18px; }
+button.alt:active:not(:disabled){ background:var(--line); transform:none; box-shadow:none; }
+/* 3. Pick one (joined bar, round markers) */
+.choice{ display:grid; grid-template-columns:repeat(var(--n,2),minmax(0,1fr)); gap:2px; background:var(--edge); border:2px solid var(--edge); border-radius:16px; overflow:hidden; }
+.choice button{ background:var(--card); border:0; border-radius:0; box-shadow:none; color:var(--dim); font-size:1rem; line-height:1.15; text-align:left; padding:6px 10px; min-height:54px; display:flex; align-items:center; gap:9px; }
+.choice button::before{ content:""; width:18px; height:18px; border-radius:50%; border:2.5px solid currentColor; flex:none; }
+.choice button.on{ background:#443820; color:var(--secondary); }
+.choice button.on::before{ background:radial-gradient(circle,var(--secondary) 45%,transparent 50%); }
+.choice button:active:not(:disabled){ transform:none; box-shadow:none; background:var(--line); }
+.choice button:disabled{ opacity:1; color:#77728f; }
+.choice button:focus-visible{ outline-offset:-5px; }
+.choice button svg{ width:38px; height:38px; flex:none; }
+/* 4. On/off switch */
+button.switch{ background:transparent; border-color:transparent; color:var(--text); box-shadow:none; padding:0; display:inline-flex; align-items:center; gap:12px; }
+button.switch:active:not(:disabled){ transform:none; box-shadow:none; }
+button.switch i{ position:relative; width:62px; height:34px; border-radius:99px; background:var(--line); border:2px solid var(--edge); flex:none; }
+button.switch i::after{ content:""; position:absolute; left:3px; top:3px; width:24px; height:24px; border-radius:50%; background:var(--text); transition:left .2s ease; }
+button.switch.on i{ background:var(--success); border-color:var(--success); }
+button.switch.on i::after{ left:31px; background:#17151F; }
+button.switch b{ color:var(--dim); font-weight:700; }
+button.switch.on b{ color:var(--success); }
+
+/* === TEXT FIELDS === */
+input[type=text],textarea{ width:100%; font:600 1.06rem/1.45 'Nunito Sans',system-ui,sans-serif; color:var(--text); background:var(--bg); border:2px solid var(--edge); border-radius:12px; padding:11px 13px; }
+textarea{ resize:vertical; min-height:108px; }
+
+/* === QUIZ === */
+.quiz{ padding:18px 0; border-top:1px solid var(--line); }
+.quiz p{ font-weight:800; margin-bottom:10px; }
+.quiz .answers{ display:grid; gap:10px; }
+.quiz .answers button{ text-align:left; background:transparent; color:var(--text); border:2px solid var(--edge); border-radius:14px; box-shadow:none; font:600 1.04rem/1.35 'Nunito Sans',system-ui,sans-serif; padding:10px 16px; }
+.quiz .answers button:active:not(:disabled){ transform:none; background:var(--line); }
+.quiz .answers button.right{ border-color:var(--success); background:rgba(110,231,183,.15); opacity:1; }
+.quiz .answers button.tried{ border-style:dashed; color:var(--dim); }
+.quiz .msg{ min-height:1.6em; margin:10px 0 0; font-weight:600; color:var(--success); }
+.go{ display:inline-flex; align-items:center; min-height:54px; padding:0 24px; border-radius:99px; background:var(--text); color:#17151F; font-weight:800; font-size:1.12rem; text-decoration:none; }
+footer{ color:var(--dim); text-align:center; padding-top:10px; }
+@media (prefers-reduced-motion:reduce){ html{ scroll-behavior:auto; } *,*::before,*::after{ transition-duration:.01ms !important; } }
+@media (max-width:560px){ .choice button{ padding:6px 7px; gap:6px; font-size:.96rem; } }
+/* Phones held sideways: film and choices side by side, sized so the film and its Play button fit */
+@media (orientation:landscape) and (max-height:500px){
+  html{ scroll-padding-top:8px; }
+  .topbar{ position:static; }
+  .split{ grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:start; }
+  .viewer > .screen{ width:min(100%,calc((100vh - 136px)*16/9)); margin:0 auto; }
+  .subtitle{ min-height:3em; padding-top:6px; font-size:1rem; }
+}
+
+/* === THIS PAGE === */
+.twin{ display:grid; gap:8px 20px; margin-bottom:16px; }
+@media (min-width:700px){ .twin{ grid-template-columns:1fr 1fr; } }
+.twin .label{ margin:0 0 4px; }
+.map{ border:2px solid var(--line); }
+#playMap{ touch-action:none; cursor:grab; border-color:var(--edge); }
+.shot4{ --n:4; }
+.range{ width:100%; height:48px; margin:0; background:transparent; -webkit-appearance:none; appearance:none; touch-action:pan-y; }
+.range::-webkit-slider-runnable-track{ height:12px; border-radius:9px; background:var(--edge); }
+.range::-webkit-slider-thumb{ -webkit-appearance:none; width:40px; height:40px; margin-top:-14px; border-radius:50%; background:var(--secondary); border:4px solid var(--bg); }
+.range::-moz-range-track{ height:12px; border-radius:9px; background:var(--edge); }
+.range::-moz-range-thumb{ width:34px; height:34px; border-radius:50%; background:var(--secondary); border:4px solid var(--bg); }
+.ends{ display:flex; justify-content:space-between; color:var(--dim); font-size:.95rem; font-weight:700; }
+.badge{ position:absolute; left:10px; top:10px; z-index:1; padding:3px 12px; border-radius:99px; background:var(--bg); color:var(--secondary); font:700 .85rem 'JetBrains Mono',monospace; }
+.missions{ list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.missions li{ display:flex; gap:12px; align-items:center; padding:9px 14px; border:2px solid var(--line); border-radius:14px; font-weight:700; }
+.missions li::before{ content:""; width:26px; height:26px; border-radius:50%; border:2.5px dashed var(--edge); flex:none; display:grid; place-items:center; }
+.missions li.done{ border-color:var(--success); background:rgba(110,231,183,.12); }
+.missions li.done::before{ content:"✓"; border:0; background:var(--success); color:#17151F; font-weight:800; }
+.side{ height:150px; background:var(--bg); border-radius:14px; overflow:hidden; }
+.thumbs{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+#trio{ margin-top:16px; }
+.thumb{ position:relative; border:3px solid var(--line); border-radius:12px; overflow:hidden; aspect-ratio:16/9; background:var(--bg); }
+button.thumb{ min-height:0; padding:0; width:100%; box-shadow:none; }
+button.thumb:active:not(:disabled){ transform:none; box-shadow:none; }
+.thumb.here{ border-color:var(--secondary); }
+.thumb span{ position:absolute; left:4px; top:4px; min-width:24px; height:24px; border-radius:99px; background:var(--bg); color:var(--text); font:700 .85rem/24px 'JetBrains Mono',monospace; text-align:center; }
+.ink{ position:absolute; inset:0; pointer-events:none; }
+#boardScreen.drawing{ touch-action:none; cursor:crosshair; outline:3px dashed var(--secondary); outline-offset:-3px; }
+.two{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.tools{ display:flex; flex-direction:column; gap:12px; padding:14px; background:var(--bg); border-radius:16px; }
+.panelname{ color:var(--secondary); }
+@media (max-width:560px){ .shot4{ --n:2; } .two button{ font-size:1rem; padding:0 10px; } .twin .label{ font-size:.95rem; } .side{ height:120px; } }
+</style>
+</head>
+<body>
+<div class="topbar"><nav aria-label="Parts of this module">
+  <a class="home" href="../index.html" aria-label="All labs">⌂&nbsp;<span>All labs</span></a>
+  <a href="#shots">1<span>&nbsp;Shots</span></a><a href="#operate">2<span>&nbsp;Camera</span></a><a href="#angles">3<span>&nbsp;Angles</span></a><a href="#order">4<span>&nbsp;Order</span></a><a href="#board">5<span>&nbsp;Storyboard</span></a><a href="#quiz">6<span>&nbsp;Quiz</span></a>
+</nav></div>
+
+<div class="page">
+<header class="hero">
+  <span class="eyebrow">MODULE 02 · STORYBOARD &amp; CAMERA LAB</span>
+  <h1>How does the camera <em>tell the story?</em></h1>
+  <p>A film can only show one rectangle at a time. You choose what goes inside it. Then you will plan your whole film as a storyboard.</p>
+  <button class="switch" role="switch" id="sound" type="button"><i></i>Sound <b></b></button>
+</header>
+
+<main>
+<!-- ============ 1. SEE IT ============ -->
+<section class="card" id="shots">
+  <div class="step-label">1 · SEE IT</div>
+  <h2>One moment, <em>four shots</em></h2>
+  <p class="lead">Dot cannot reach the star. Pick a shot. The yellow box shows what the camera sees.</p>
+  <div class="viewer">
+    <div class="twin">
+      <div><div class="label">The whole place</div><div class="screen map" id="shotMap"></div></div>
+      <div><div class="label">What we see in the film</div><div class="screen" id="shotScreen"></div></div>
+    </div>
+    <div class="choice shot4" id="shotBox" role="group" aria-label="Pick a shot"></div>
+  </div>
+  <div class="callout" id="shotNote" aria-live="polite"></div>
+</section>
+
+<!-- ============ 2. PLAY WITH IT ============ -->
+<section class="card" id="operate">
+  <div class="step-label">2 · PLAY WITH IT</div>
+  <h2>You hold <em>the camera</em></h2>
+  <p class="lead">Drag the yellow box to move the camera. Use the slider to zoom. Try the three jobs in any order.</p>
+  <div class="viewer">
+    <div class="twin">
+      <div><div class="label">Drag the box here</div><div class="screen map" id="playMap" tabindex="0" role="application" aria-label="Camera position. Drag, or use the arrow keys."></div></div>
+      <div><div class="label">What we see in the film</div><div class="screen"><span class="badge" id="playName"></span><div id="playScreen" style="height:100%"></div></div></div>
+    </div>
+    <input type="range" class="range" id="zoom" min="0" max="100" value="0" aria-label="Zoom">
+    <div class="ends"><span>Far away</span><span>Zoomed in</span></div>
+  </div>
+  <ul class="missions" id="missions" style="margin-top:14px"></ul>
+  <div class="callout" id="jobNote" aria-live="polite">A job gets a green tick when your shot does it.</div>
+</section>
+
+<!-- ============ 3. ANGLES ============ -->
+<section class="card" id="angles">
+  <div class="step-label">3 · PLAY WITH IT</div>
+  <h2>Look up, or <em>look down</em></h2>
+  <p class="lead">Slide the camera from the floor to the sky. Dot stays in the same place and stays the same size. Only the camera moves.</p>
+  <div class="split">
+    <div class="viewer">
+      <div class="screen"><span class="badge" id="angleName"></span><div id="angleScreen" style="height:100%"></div></div>
+      <input type="range" class="range" id="angle" min="-14" max="62" value="0" aria-label="Camera height" style="margin-top:8px">
+      <div class="ends"><span>Near the floor</span><span>High up</span></div>
+    </div>
+    <div class="controls">
+      <div><div class="label">Where the camera is</div><div class="side" id="angleSide"></div></div>
+      <div class="callout" id="angleNote" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. WHY IT MATTERS ============ -->
+<section class="card" id="order">
+  <div class="step-label">4 · WHY IT MATTERS</div>
+  <h2>Same face, <em>different thought</em></h2>
+  <p class="lead">This film has three shots: Dot, a thing, and Dot again. Pick the thing in the middle, play the film, and ask yourself, <strong>"How does Dot feel?"</strong> Try all three.</p>
+  <div class="split">
+    <div class="viewer">
+      <div class="screen" id="orderScreen"></div>
+      <div class="subtitle" id="orderSub"></div>
+      <button type="button" id="orderPlay">▶ Play the three shots</button>
+      <div class="thumbs" id="trio"></div>
+    </div>
+    <div class="controls">
+      <div><div class="label" id="m1">What does Dot look at?</div><div class="choice" style="--n:1" id="orderBox" role="group" aria-labelledby="m1"></div></div>
+      <div class="callout" id="orderNote" aria-live="polite">Play one, then change the middle shot.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. TRY IT YOURSELF ============ -->
+<section class="card" id="board">
+  <div class="step-label">5 · TRY IT YOURSELF</div>
+  <h2>Storyboard <em>your film</em></h2>
+  <p class="lead" id="boardLead"></p>
+  <div class="split">
+    <div class="viewer">
+      <div class="screen" id="boardScreen"></div>
+      <div class="subtitle" id="boardSub"></div>
+      <div class="two">
+        <button type="button" id="animatic">▶ Animatic</button>
+        <button type="button" id="finished">▶ Moving film</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div><div class="label">Tap a panel to plan it</div><div class="thumbs" id="panels"></div></div>
+      <div><h3 class="panelname" id="panelName"></h3><p class="small" id="panelTip"></p></div>
+      <div><div class="label" id="b1">Shot</div><div class="choice" style="--n:3" id="sizeBox" role="group" aria-labelledby="b1"></div></div>
+      <div id="focusRow"><div class="label" id="b2">Point the camera at</div><div class="choice" id="focusBox" role="group" aria-labelledby="b2"></div></div>
+      <div><div class="label" id="b3">How long do we look?</div><div class="choice" style="--n:3" id="holdBox" role="group" aria-labelledby="b3"></div></div>
+      <button type="button" class="switch" role="switch" id="drawBtn"><i></i>Draw on it <b></b></button>
+      <div class="tools" id="tools" hidden>
+        <p class="small">Draw on the big picture with your finger. Arrows are great for showing movement.</p>
+        <div class="choice" style="--n:3" id="penBox" role="group" aria-label="Pen color"></div>
+        <div class="choice" id="paperBox" role="group" aria-label="Paper"></div>
+        <div class="row"><button type="button" class="alt" id="undo">Undo</button><button type="button" class="alt" id="wipe">Clear this drawing</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout" id="boardNote" aria-live="polite"><strong>Animatic</strong> shows your panels as still pictures, for as long as you chose. <strong>Moving film</strong> uses your shots to film the real story.</div>
+  <p class="small" id="saved" style="margin-top:12px">Your storyboard is saved on this device as you go.</p>
+</section>
+
+<!-- ============ 6. QUIZ ============ -->
+<section class="card" id="quiz">
+  <div class="step-label">6 · QUICK QUIZ</div>
+  <h2>Three questions, <em>no score</em></h2>
+  <p class="lead">Try any answer. You can always try again.</p>
+  <div id="quizBox"></div>
+  <div id="after" hidden>
+    <div class="callout"><strong>You can plan a film now.</strong> Next time you watch one, pause it and ask, "What shot is this, and why did they choose it?"</div>
+    <p style="margin-top:18px"><a class="go" href="../index.html">Back to all labs →</a></p>
+  </div>
+</section>
+</main>
+<footer>Animation Production Lab · <a href="../index.html">See all labs</a></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ##### SHARED BLOCK START: identical in story-lab.html and camera-lab.html. Change both together. ##### */
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+
+/* =========================================================
+   ONE DEMO AT A TIME. A Play button shows its state:
+   "▶" ready, "■ Stop" with a filling bar while running, "↻" to play again
+   ========================================================= */
+let raf = 0, playing = null; // playing = {btn, rest}
+function face(btn, on, icon="▶"){
+  if(!btn.dataset.label){ btn.dataset.label = btn.textContent.replace(/^▶\s*/, ''); }
+  btn.classList.toggle('playing', on);
+  btn.style.setProperty('--p', 0);
+  btn.textContent = on ? '■ Stop' : `${icon} ${btn.dataset.label}`;
+}
+function stop(){ // cancel the running demo and put its picture back
+  cancelAnimationFrame(raf); raf = 0; hush();
+  if(playing){ const p = playing; playing = null; face(p.btn, false); p.rest(); }
+}
+// start() must call run(); rest() draws the resting picture
+function playButton(btn, start, rest){
+  face(btn, false);
+  btn.addEventListener('click', () => {
+    if(playing && playing.btn === btn){ stop(); return; }
+    stop(); wakeAudio(); start(); face(btn, true); playing = {btn, rest};
+    const box = btn.closest('.viewer').getBoundingClientRect(); // make sure the whole film can be seen
+    if(box.top < 56 || box.bottom > innerHeight) btn.closest('.viewer').scrollIntoView({block:'start'});
+  });
+}
+function run(seconds, onFrame, onDone){
+  const t0 = performance.now();
+  (function tick(now){
+    const t = Math.min(1, Math.max(0, ((now || t0) - t0) / (seconds*1000)));
+    onFrame(t*seconds);
+    if(playing) playing.btn.style.setProperty('--p', t);
+    if(t < 1){ raf = requestAnimationFrame(tick); return; }
+    raf = 0;
+    if(playing){ face(playing.btn, false, "↻"); playing = null; }
+    if(onDone) onDone();
+  })(t0);
+}
+document.addEventListener('visibilitychange', () => { if(document.hidden) stop(); });
+
+/* === CHOICES AND SWITCHES === */
+function setOn(b, on){
+  const isSwitch = b.classList.contains('switch');
+  b.classList.toggle('on', on);
+  b.setAttribute(isSwitch ? 'aria-checked' : 'aria-pressed', on);
+  if(isSwitch) $('b', b).textContent = on ? 'on' : 'off';
+}
+// Fills a .choice box. options = [[value, label, svg]]. Returns a function that changes the pick without calling onPick.
+function choice(box, options, value, onPick){
+  box.innerHTML = "";
+  const buttons = options.map(([v, label, pic]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = (pic || '') + '<span></span>';
+    $('span', b).textContent = label;
+    b.dataset.v = v;
+    b.addEventListener('click', () => { show(v); onPick(v); });
+    box.append(b);
+    return b;
+  });
+  const show = v => buttons.forEach(b => setOn(b, b.dataset.v === String(v)));
+  show(value);
+  return show;
+}
+
+/* === SAVING (stays on this device) === */
+const store = {
+  get(key){ try{ return JSON.parse(localStorage.getItem(key)); }catch(e){ return null; } },
+  set(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); return true; }catch(e){ return false; } },
+  drop(key){ try{ localStorage.removeItem(key); }catch(e){} }
+};
+
+/* =========================================================
+   SOUND
+   ========================================================= */
+let audio = null, out = null, soundOn = store.get('animlab.sound') !== false;
+function wakeAudio(){ // browsers only allow sound after a tap
+  if(!soundOn) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if(!audio && Ctx) audio = new Ctx();
+  if(audio) audio.resume();
+}
+function hush(){ if(out){ out.disconnect(); out = null; } }
+function tone(from, to, secs, volume, fadeIn=.01, type="triangle"){
+  if(!audio || !soundOn) return;
+  if(!out){ out = audio.createGain(); out.connect(audio.destination); }
+  const o = audio.createOscillator(), g = audio.createGain(), n = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, n);
+  o.frequency.exponentialRampToValueAtTime(to, n+secs);
+  g.gain.setValueAtTime(.0001, n);
+  g.gain.linearRampToValueAtTime(volume, n+fadeIn);
+  g.gain.exponentialRampToValueAtTime(.0001, n+secs);
+  o.connect(g).connect(out);
+  o.start(n); o.stop(n+secs);
+}
+function soundSwitch(btn){
+  setOn(btn, soundOn);
+  btn.addEventListener('click', () => { soundOn = !soundOn; store.set('animlab.sound', soundOn); if(soundOn) wakeAudio(); else hush(); setOn(btn, soundOn); });
+}
+
+/* =========================================================
+   DRAWING: characters stand on (0,0) and are about 80 tall; things are centered on (0,0)
+   ========================================================= */
+const INK = "#17151F";
+function faceSvg(mood, [gx, gy]){
+  const eyes = mood === "joy"
+    ? `<path d="M-20 -4 q7 -10 14 0 M6 -4 q7 -10 14 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
+    : `<circle cx="-13" cy="-6" r="${mood==='wow'?7.5:6}" fill="${INK}"/><circle cx="13" cy="-6" r="${mood==='wow'?7.5:6}" fill="${INK}"/>`;
+  const brow = {determined:"M-23 -21 L-7 -14 M23 -21 L7 -14", sad:"M-23 -14 L-8 -21 M23 -14 L8 -21"}[mood];
+  const mouth = {happy:"M-12 11 Q0 23 12 11", joy:"M-14 8 Q0 28 14 8 Z", sad:"M-10 18 Q0 9 10 18", flat:"M-9 14 H9", determined:"M-10 14 H10"}[mood];
+  return `<g transform="translate(${gx} ${gy})">${eyes}${brow ? `<path d="${brow}" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>` : ''}`+
+    (mood === "wow" ? `<ellipse cy="15" rx="6" ry="8" fill="${INK}"/>` : `<path d="${mouth}" fill="${mood==='joy'?INK:'none'}" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`)+`</g>`;
+}
+const WHO = {
+  ball:{ name:"Dot", friend:"robot", label:"Dot the ball", body:'<circle cy="-40" r="40" fill="#FF5A4E"/>' },
+  robot:{ name:"Bolt", friend:"cat", label:"Bolt the robot", body:'<path d="M0 -78 V-92" stroke="#cfd9f2" stroke-width="5"/><circle cy="-94" r="6" fill="#FFC53D"/><rect x="-46" y="-52" width="92" height="20" rx="8" fill="#6f8fd6"/><rect x="-37" y="-78" width="74" height="64" rx="14" fill="#8FB4FF"/><circle cx="-20" cy="-9" r="9" fill="#cfd9f2"/><circle cx="20" cy="-9" r="9" fill="#cfd9f2"/>' },
+  cat:{ name:"Mochi", friend:"dino", label:"Mochi the cat", body:'<path d="M32 -14 q34 2 26 -36" fill="none" stroke="#F5A65B" stroke-width="11" stroke-linecap="round"/><path d="M-35 -48 L-32 -88 L-8 -70 Z M35 -48 L32 -88 L8 -70 Z" fill="#F5A65B"/><rect x="-38" y="-74" width="76" height="74" rx="34" fill="#F5A65B"/><path d="M-50 -30 H-34 M-50 -38 L-34 -34 M50 -30 H34 M50 -38 L34 -34" stroke="#F4F1EA" stroke-width="2.5"/>' },
+  dino:{ name:"Fern", friend:"ball", label:"Fern the dinosaur", body:'<path d="M-20 -6 Q-58 0 -68 -26 Q-46 -26 -34 -44 Z" fill="#4fbf92"/><path d="M-36 -62 l-14 -8 l12 -12 l-2 -12 l16 4 l6 -12 l10 12" fill="#FFC53D"/><rect x="-37" y="-84" width="74" height="84" rx="30" fill="#6EE7B7"/><ellipse cy="-14" rx="21" ry="13" fill="#c9f7e3"/>' }
+};
+function starPoints(r){
+  let p = "";
+  for(let i=0;i<10;i++){ const a = -Math.PI/2 + i*Math.PI/5, d = i%2 ? r*.45 : r; p += `${(d*Math.cos(a)).toFixed(1)},${(d*Math.sin(a)).toFixed(1)} `; }
+  return p;
+}
+const WANT = {
+  star:{ a:"a star", the:"the star", svg:`<polygon points="${starPoints(34)}" fill="#FFC53D"/>` },
+  pizza:{ a:"the last slice of pizza", the:"the pizza", svg:'<path d="M-28 -22 Q0 -36 28 -22 L0 30 Z" fill="#FFC53D"/><path d="M-30 -20 Q0 -38 30 -20" fill="none" stroke="#c9824a" stroke-width="10" stroke-linecap="round"/><circle cx="-7" cy="-10" r="6" fill="#d8402f"/><circle cx="10" cy="-7" r="6" fill="#d8402f"/><circle cx="0" cy="10" r="5" fill="#d8402f"/>' },
+  puppy:{ a:"a lost puppy", the:"the puppy", svg:`<ellipse cy="14" rx="24" ry="15" fill="#c9824a"/><circle cy="-8" r="21" fill="#e0a26c"/><ellipse cx="-20" cy="-6" rx="7" ry="14" fill="#8a5630"/><ellipse cx="20" cy="-6" rx="7" ry="14" fill="#8a5630"/><circle cx="-7" cy="-11" r="3.5" fill="${INK}"/><circle cx="7" cy="-11" r="3.5" fill="${INK}"/><ellipse cy="-2" rx="5" ry="3.5" fill="${INK}"/>` },
+  rocket:{ a:"a toy rocket", the:"the rocket", svg:'<path d="M-12 14 L-24 28 L-10 24 M12 14 L24 28 L10 24" fill="#FF5A4E"/><path d="M0 -36 Q18 -14 12 24 H-12 Q-18 -14 0 -36 Z" fill="#F4F1EA"/><circle cy="-6" r="7" fill="#5b86e0"/><path d="M-6 26 L0 36 L6 26 Z" fill="#FFC53D"/>' }
+};
+function person(who, p){
+  return `<g transform="translate(${p.x} ${p.y}) rotate(${p.rot||0}) scale(${p.sx||1} ${p.sy||1})">${WHO[who].body}<g transform="translate(0 -42)">${faceSvg(p.mood, p.gaze||[0,0])}</g></g>`;
+}
+const thing = (want, x, y, size=1, rot=0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${size})">${WANT[want].svg}</g>`;
+const headIcon = who => `<svg viewBox="-70 -104 140 112" aria-hidden="true">${person(who, {x:0,y:0,mood:"happy"})}</svg>`;
+const thingIcon = want => `<svg viewBox="-40 -40 80 80" aria-hidden="true">${thing(want,0,0)}</svg>`;
+
+function dragon(x, eye){ // eye: 0 asleep, 1 awake
+  return `<g transform="translate(${x} 380)"><path d="M96 -14 Q150 -8 128 -56" fill="none" stroke="#8a66d6" stroke-width="16" stroke-linecap="round"/><path d="M20 -78 Q40 -140 92 -118 Q74 -96 78 -62 Z" fill="#6d4db5"/>`+
+    `<ellipse cx="34" cy="-42" rx="78" ry="44" fill="#8a66d6"/><path d="M-10 -80 l12 -18 l10 16 l14 -18 l10 18" fill="#FFC53D"/><ellipse cx="-50" cy="-30" rx="46" ry="30" fill="#9f7ee6"/><path d="M-40 -56 l6 -24 l12 20 Z" fill="#F4F1EA"/>`+
+    `<circle cx="-84" cy="-34" r="4" fill="${INK}"/><path d="M-90 -14 q20 10 44 2" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`+
+    (eye > .3 ? `<ellipse cx="-54" cy="-40" rx="10" ry="${10*eye}" fill="#FFC53D"/><ellipse cx="-57" cy="-40" rx="3.5" ry="${8*eye}" fill="${INK}"/>` : `<path d="M-64 -40 q10 8 20 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`)+`</g>`;
+}
+
+/* =========================================================
+   THE STORY FILM: one story in, one picture out for any second
+   story = {who, want, block, end, name, why, words}
+   ========================================================= */
+const BLOCK = {
+  shelf:{ label:"High shelf", but:"it is on a very high shelf", at:[688,166], low:380, friendX:752, friendY:200 },
+  gap:{ label:"Deep gap", but:"a deep gap is in the way", at:[685,346], low:200, friendX:752, friendY:380 },
+  dragon:{ label:"Sleeping dragon", but:"a dragon is asleep in front of it", at:[695,346], low:150, friendX:755, friendY:380 },
+  box:{ label:"Locked box", but:"it is locked in a glass box", at:[605,330], low:420, friendX:735, friendY:380 },
+  none:{ label:"No problem", but:"", at:[580,346], low:170, friendX:700, friendY:380 }
+};
+const ENDS = { clever:"A clever idea", friend:"A friend helps", luck:"Pure luck", surprise:"A surprise" };
+const WHY = { friend:["For a friend","a friend needs it"], last:["The only one","there is not another one anywhere"], prove:["To prove it","everyone said it was impossible"] };
+const T = { wish:1.6, tryIt:3.5, low:7.5, end:9, done:14, plainDone:6 }; // seconds when each part starts
+const TRY_PIC = {shelf:6.45, gap:5.6, dragon:5.8, box:5.6}; // the clearest moment of each first try
+const nameOf = st => (st.name || "").trim() || WHO[st.who].name;
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const safe = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); // typed words are shown as plain text
+
+// The suggested words for each part
+function words(st){
+  const N = nameOf(st), w = WANT[st.want], F = WHO[WHO[st.who].friend].name;
+  const tries = {
+    shelf:`${N} jumps as high as possible. Too low!`, gap:`${N} runs at the gap and stops at the edge. Too wide!`,
+    dragon:`${N} tiptoes closer. The dragon opens one eye!`, box:`${N} pulls and pulls. The box stays shut.`, none:""
+  };
+  const clever = {
+    shelf:`${N} stacks two boxes, climbs up and reaches ${w.the}.`, gap:`${N} lays a plank across the gap and walks over to ${w.the}.`,
+    dragon:`${N} sings a lullaby. The dragon sleeps deeply, and ${N} tiptoes past to ${w.the}.`, box:`${N} finds the key and opens the box.`, none:""
+  };
+  const ends = {
+    clever:clever[st.block], friend:`${F} comes from the other side and throws ${w.the} to ${N}.`,
+    luck:`Suddenly, ${w.the} comes to ${N} all by itself.`, surprise:`${N} stops trying. Then ${F} comes to look too. Now ${N} has a new friend.`
+  };
+  return {
+    wish:`${N} wants ${w.a}${st.why ? `, because ${WHY[st.why][1]}` : ''}.`,
+    but:st.block === "none" ? `${N} wants ${w.a}. It is right there.` : `But ${BLOCK[st.block].but}.`,
+    begin:`${N} wants ${w.a}${st.why ? `, because ${WHY[st.why][1]}` : ''}. But ${BLOCK[st.block].but}.`,
+    middle:tries[st.block], low:`${N} stops to think.`, end:ends[st.end]
+  };
+}
+
+// tr(s, t0,v0, t1,v1, ...): a value that moves smoothly between moments
+function tr(s, ...k){
+  if(s <= k[0]) return k[1];
+  for(let i=2;i<k.length;i+=2) if(s <= k[i]){ const p = (s-k[i-2])/(k[i]-k[i-2]), e = p*p*(3-2*p); return k[i-1] + (k[i+1]-k[i-1])*e; }
+  return k[k.length-1];
+}
+const arc = (s, a, b) => s <= a || s >= b ? 0 : 4*((s-a)/(b-a))*(1-(s-a)/(b-a)); // 0, up to 1, back to 0
+const between = (s, a, b) => s >= a && s < b;
+function hops(v, x, y, list){ // list of [start, end, x, y]
+  for(const [a, b, x1, y1] of list){
+    if(v < a) return {x, y};
+    if(v < b){ const p = (v-a)/(b-a); return {x:x+(x1-x)*p, y:y+(y1-y)*p-46*arc(v,a,b)}; }
+    x = x1; y = y1;
+  }
+  return {x, y};
+}
+const heroX = (st, s) => {
+  if(s < T.tryIt || st.block === "none") return st.block === "none" ? tr(s, 0,-60, 1.2,170, 2.4,170, 3.9,495) : tr(s, 0,-60, 1.2,170);
+  const u = s - T.tryIt, v = s - T.end;
+  if(v < 0) return { shelf:tr(u, 0,170, 1.1,480, 3.3,480, 4,380), gap:tr(u, 0,170, 1.4,285, 2.7,285, 3.7,200),
+    dragon:tr(u, 0,170, 1.9,335, 2.5,335, 3,150), box:tr(u, 0,170, 1.2,486, 3.2,486, 4,420) }[st.block];
+  const low = BLOCK[st.block].low;
+  if(st.end !== "clever") return low;
+  return { shelf:low, gap:tr(v, 1.6,low, 3.4,600), dragon:tr(v, 1.6,low, 3.5,618), box:tr(v, .7,low, 1.5,320, 1.8,320, 2.7,486) }[st.block];
+};
+// Where everything is at second s
+function state(st, s){
+  const B = st.block, [gx, gy] = BLOCK[B].at, u = s - T.tryIt, v = s - T.end;
+  const h = { x:heroX(st, s), y:380, sx:1, sy:1, rot:0, mood:"happy", gaze:[0,0] };
+  const g = { x:gx, y:gy, size:1, rot:0 };
+  const f = { eye:0, lid:0, shake:0 }; // everything else in the picture
+  const speed = Math.abs(heroX(st, s+.04) - heroX(st, s-.04));
+  if(speed > .8) h.y -= Math.min(1, speed/6) * 9 * Math.abs(Math.sin(s*10));
+  const look = Math.min(1, Math.max(0, (s-1.2)/.4)), dy = gy < 250 ? -8 : -1;
+  h.gaze = [7*look, dy*look];
+  f.bubble = B !== "none" || s < 3 ? tr(s, 1.6,0, 1.9,1, 3,1, 3.3,0) : 0;
+  let lift = 0, joyFrom = 99; // lift: 0 = the thing is in its place, 1 = held above the hero
+
+  if(B === "none"){ lift = tr(s, 4,0, 4.6,1); joyFrom = 4.6; }
+  else if(u >= 0 && v < 0){ // MIDDLE: the first try, then a low moment
+    h.mood = "determined";
+    if(B === "shelf"){
+      const j = 80*arc(u,1.45,2.15) + 104*arc(u,2.6,3.35);
+      const press = arc(u,1.15,1.5) + arc(u,2.1,2.35) + arc(u,2.35,2.65) + arc(u,3.3,3.5);
+      h.y -= j; h.sy = 1 - .28*press + (j > 8 ? .08 : 0); h.sx = 1 + .25*press - (j > 8 ? .06 : 0);
+      if(j > 8) h.mood = "wow";
+    }
+    if(B === "gap"){ const w = arc(u,1.4,2.8); h.rot = w*9*Math.sin(u*13); if(between(u,1.4,2.8)){ h.mood = "wow"; h.gaze = [8,8]; } f.pebble = u - 1.5; }
+    if(B === "dragon"){ f.eye = tr(u, 1.9,0, 2.15,1, 3.3,1, 3.8,0); if(u > 2) h.mood = "wow"; if(u < 1.9) h.sy = .92; }
+    if(B === "box" && between(u,1.4,3)){ f.shake = 4*Math.sin(u*28); h.rot = -9 + 3*Math.sin(u*28); h.x += f.shake; }
+    if(s > T.low - .3){ h.mood = "sad"; const d = tr(s, T.low-.3,0, T.low+.2,1); h.sy = 1-.09*d; h.sx = 1+.06*d; h.rot = 0; f.dots = tr(s, T.low+.2,0, T.low+.5,1); }
+  } else if(v >= 0){ // END: one of four endings
+    if(st.end === "clever"){
+      f.bulb = tr(v, 0,0, .25,1, 1.3,1, 1.6,0); h.mood = v < 3 ? "determined" : "happy"; if(v < 1) h.mood = "wow";
+      lift = tr(v, 3.6,0, 4.1,1); joyFrom = 13.1;
+      if(B === "shelf"){ f.boxes = [tr(v, .7,-430, 1.2,0), tr(v, 1,-430, 1.5,0)]; const p = hops(v, 380,380, [[1.8,2.25,470,310],[2.4,2.85,531,240],[3,3.5,618,200]]); h.x = p.x; h.y = p.y; }
+      if(B === "gap") f.plank = tr(v, .7,-430, 1.4,0);
+      if(B === "dragon"){ f.notes = v; if(between(v,.6,1.6)) h.mood = "joy"; h.sy = v > 1.6 && v < 3.5 ? .92 : 1; }
+      if(B === "box"){ f.key = v < 1.6 ? [320, 366] : v < 2.9 ? [h.x, h.y-102] : null; f.lid = tr(v, 2.8,0, 3.2,1); lift = tr(v, 3.2,0, 3.9,1); }
+    } else if(st.end === "surprise"){
+      const F = f.friend = { x:tr(v, 1,-80, 2.4,h.x-102), y:380, mood:"happy", gaze:[7,dy] };
+      if(v < 2.4) F.y -= 9*Math.abs(Math.sin(s*10)) * (v > 1 ? 1 : 0);
+      h.mood = v < 1.2 ? "sad" : v < 2.4 ? "wow" : "happy";
+      h.gaze = between(v,1.2,3.2) ? [-9,0] : [7,dy];
+      f.heart = tr(v, 2.9,0, 3.3,1); f.heartX = h.x - 51;
+    } else { // the thing comes to the hero: thrown by a friend, or by pure luck
+      const thrown = st.end === "friend", a = thrown ? 2 : .7, b = thrown ? 3 : 1.7;
+      if(thrown) f.friend = { x:tr(v, .4,880, 1.4,BLOCK[B].friendX), y:BLOCK[B].friendY - (v < 1.4 && v > .4 ? 9*Math.abs(Math.sin(s*10)) : 0), mood:v > 3 ? "joy" : "happy", gaze:[-8,0] };
+      f.lid = tr(v, a-.5,0, a-.1,1);
+      lift = Math.min(1, Math.max(0, (v-a)/(b-a))); g.toss = arc(v, a, b) * (thrown || gy > 250 ? 150 : 30); g.rot = 360*lift*(thrown ? -1 : 0);
+      h.mood = v < a ? "sad" : lift < 1 ? "wow" : thrown ? "joy" : "flat"; joyFrom = thrown ? T.end + b : 99;
+      if(thrown && between(v,.6,a)) h.mood = "wow";
+    }
+  }
+  if(s > joyFrom){ h.mood = "joy"; const high = B === "shelf" && st.end === "clever"; h.y = (high ? 200 : 380) - (s < joyFrom + 1.4 ? (high ? 12 : 26)*arc((s-joyFrom)%.7, 0, .5) : 0); f.sparkle = Math.min(1, (s-joyFrom)*3); }
+  if(lift > 0){
+    const ty = h.y - (st.who === "robot" ? 134 : 118);
+    g.x = gx + (h.x-gx)*lift; g.y = gy + (ty-gy)*lift - (g.toss||0);
+  }
+  return {h, g, f, lift};
+}
+// The world at second s, as SVG shapes in an 800 x 450 space
+function world(st, s){
+  const {h, g, f} = state(st, s), B = st.block;
+  let out = `<rect x="-60" y="-60" width="920" height="570" fill="#2a2740"/><path d="M-60 330 Q80 240 230 300 T520 280 T860 300 V400 H-60 Z" fill="#322e4c"/>`+
+    `<g fill="#5a5578"><circle cx="70" cy="60" r="3"/><circle cx="210" cy="110" r="2.5"/><circle cx="330" cy="45" r="3"/><circle cx="455" cy="95" r="2.5"/><circle cx="560" cy="40" r="3"/><circle cx="745" cy="70" r="2.5"/></g>`;
+  out += B === "gap"
+    ? `<rect x="-60" y="380" width="920" height="130" fill="#07060b"/><path d="M-60 380 H330 L318 510 H-60 Z M570 380 H860 V510 H586 Z" fill="#14121c"/><path d="M-60 380 H330 M570 380 H860" stroke="#4a4566" stroke-width="4"/>`
+    : `<rect x="-60" y="380" width="920" height="130" fill="#14121c"/><path d="M-60 380 H860" stroke="#4a4566" stroke-width="3"/>`;
+  if(B === "shelf") out += '<path d="M640 216 v26 M770 216 v26" stroke="#7d5334" stroke-width="10" stroke-linecap="round"/><rect x="568" y="200" width="300" height="18" rx="5" fill="#a9744f"/>';
+  if(f.boxes) out += `<g fill="#c98f5e" stroke="#7d5334" stroke-width="4"><rect x="438" y="${310+f.boxes[0]}" width="62" height="70"/><g transform="translate(0 ${f.boxes[1]})"><rect x="500" y="310" width="62" height="70"/><rect x="500" y="240" width="62" height="70"/></g></g>`;
+  if(f.plank !== undefined) out += `<rect x="312" y="${370+f.plank}" width="276" height="13" rx="3" fill="#c98f5e" stroke="#7d5334" stroke-width="3"/>`;
+  if(B === "box") out += `<rect x="${535+f.shake}" y="272" width="140" height="106" fill="#8FB4FF" opacity=".16"/>`;
+  const item = thing(st.want, g.x + (B === "box" && g.y > 320 ? f.shake : 0), g.y, g.size, g.rot);
+  if(f.friend) out += person(WHO[st.who].friend, f.friend);
+  if(B === "dragon"){
+    out += dragon(500, f.eye);
+    if(f.eye < .3){ const big = f.notes > 1.6 ? 1.6 : 1; out += `<g fill="#bcb8cc" font-family="Baloo 2,sans-serif" font-weight="800"><text x="425" y="318" font-size="${22*big}">z</text><text x="443" y="292" font-size="${30*big}">z</text></g>`; }
+  }
+  out += item;
+  if(B === "box"){
+    const x = 535+f.shake;
+    out += `<rect x="${x}" y="272" width="140" height="106" fill="none" stroke="#a9c2f5" stroke-width="4"/><path d="M${x+14} 290 v40" stroke="#dfe8fb" stroke-width="4" stroke-linecap="round" opacity=".7"/>`+
+      `<rect x="${x-5}" y="260" width="150" height="13" rx="4" fill="#a9c2f5" transform="rotate(${95*f.lid} ${x+145} 268)"/>`+
+      (f.lid < .1 ? `<path d="M${x+106} 292 v-9 a10 10 0 0 1 20 0 v9" fill="none" stroke="#FFC53D" stroke-width="5"/><rect x="${x+100}" y="290" width="32" height="25" rx="5" fill="#FFC53D"/><circle cx="${x+116}" cy="302" r="4" fill="${INK}"/>` : '');
+  }
+  if(f.key) out += `<g transform="translate(${f.key[0]} ${f.key[1]})" fill="none" stroke="#FFC53D" stroke-width="6" stroke-linecap="round"><circle cx="-12" r="8"/><path d="M-3 0 H20 M12 0 v8 M19 0 v7"/></g>`;
+  out += person(st.who, h);
+  const top = h.y - (st.who === "robot" ? 104 : 90);
+  if(f.pebble > 0 && f.pebble < 1.2) out += `<g fill="#4a4566"><circle cx="336" cy="${384+90*f.pebble*f.pebble}" r="5"/><circle cx="345" cy="${380+120*f.pebble*f.pebble}" r="3.5"/></g>`;
+  if(f.bubble > .02) out += `<g transform="translate(${h.x+62} ${top-52}) scale(${f.bubble})"><circle cx="-36" cy="44" r="6" fill="#F4F1EA"/><circle cx="-24" cy="30" r="9" fill="#F4F1EA"/><ellipse cx="22" cy="-10" rx="58" ry="42" fill="#F4F1EA"/>${st.want === "rocket" ? '<circle cx="22" cy="-10" r="36" fill="#cfd9f2"/>' : ''}${thing(st.want,22,-10,.85)}</g>`;
+  if(f.dots > 0) out += `<g fill="#F4F1EA" opacity="${f.dots}"><circle cx="${h.x-16}" cy="${top-14}" r="5"/><circle cx="${h.x}" cy="${top-14}" r="5"/><circle cx="${h.x+16}" cy="${top-14}" r="5"/></g>`;
+  if(f.bulb > .02) out += `<g transform="translate(${h.x} ${top-32}) scale(${f.bulb})"><circle cy="-6" r="19" fill="#FFC53D"/><rect x="-8" y="13" width="16" height="10" rx="3" fill="#F4F1EA"/><path d="M-32 -8 h-8 M32 -8 h8 M0 -34 v-8 M-23 -28 l-6 -6 M23 -28 l6 -6" stroke="#FFC53D" stroke-width="4" stroke-linecap="round"/></g>`;
+  if(f.notes > .5 && f.notes < 3.4) for(let i=0;i<4;i++){ const q = (f.notes-.5)/2 - i*.22; if(q > 0 && q < 1) out += `<text x="${190+i*14+230*q}" y="${280-60*Math.sin(q*3)}" font-size="38" fill="#FFC53D" opacity="${1-q*q}">♪</text>`; }
+  if(f.heart > .02) out += `<path transform="translate(${f.heartX} ${380-128}) scale(${f.heart})" d="M0 16 C-34 -8 -18 -32 0 -14 C18 -32 34 -8 0 16 Z" fill="#FF8FA3"/>`;
+  if(f.sparkle) out += `<g stroke="#F4F1EA" stroke-width="4" stroke-linecap="round" opacity="${f.sparkle}" transform="translate(${g.x} ${g.y})"><path d="M-48 -14 h-11 M48 -14 h11 M-37 -38 l-8 -8 M37 -38 l8 -8"/></g>`;
+  return out;
+}
+const FULL = [0,0,800,450];
+const picture = (st, s, view=FULL, label="Picture from the story", over="") => `<svg viewBox="${view.map(n => n.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label}">${world(st, s)}${over}</svg>`;
+
+// Which words belong to second s
+function subtitleAt(st, s, custom){
+  const w = words(st), c = custom || [];
+  if(st.block === "none") return s < 2.4 ? w.but : s < 4.4 ? `${nameOf(st)} goes and gets it.` : "The end.";
+  if(s < T.tryIt) return c[0] || (s < 1.9 ? w.wish : w.but);
+  if(s < T.low) return c[1] || w.middle;
+  if(s < T.end) return w.low;
+  return c[2] || w.end;
+}
+// Music and effects: [second, from pitch, to pitch, length, volume, fade-in]
+function cues(st){
+  const n = (t, p, l=.5, v=.15, f=.02) => [t, p, p, l, v, f];
+  const list = [n(0,196,2.6,.08,.5), n(0,294,2.6,.06,.6), n(1.6,392), n(1.85,494), n(2.1,587,.9)];
+  if(st.block === "none") return [...list, n(4.1,392,.5), n(4.35,494,.9)];
+  list.push(n(2.9,147,1,.14,.2), ...({
+    shelf:[[4.95,250,650,.4,.18],[5.65,150,60,.25,.25],[6.1,250,760,.45,.18],[6.85,130,50,.3,.3]],
+    gap:[[4.9,700,300,.4,.12],[5.1,500,90,1.2,.1]], dragon:[n(3.9,330,.15),n(4.3,349,.15),n(4.7,370,.15),[5.45,90,60,1,.3]],
+    box:[[4.9,180,120,.2,.2],[5.3,180,120,.2,.2],[5.7,180,120,.2,.2],[6.1,180,110,.3,.25]]
+  }[st.block]), n(7.5,220,1.4,.14,.1), n(7.9,175,1.4,.14,.1));
+  const win = t => [n(t,392,.4,.18), n(t+.18,494,.4,.18), n(t+.36,587,.4,.18), n(t+.54,784,1.3,.2)];
+  if(st.end === "clever") list.push(n(9.05,880,.3), n(9.2,1175,.7), ...({
+    shelf:[[10.15,160,70,.2,.25],[10.45,160,70,.2,.25],[10.8,250,500,.3],[11.4,280,560,.3],[12,310,700,.4]], gap:[[10.35,160,60,.3,.28]],
+    dragon:[n(9.7,440,.5),n(10.1,392,.5),n(10.5,349,.5),n(10.9,330,.9)], box:[n(10.6,1047,.3),n(11.85,1568,.3),[11.95,300,700,.4]]
+  }[st.block].map(c => [c[0],c[1],c[2],c[3],c[4]||.15,c[5]||.02])), ...win(13));
+  if(st.end === "friend") list.push(n(9.6,330,.3), n(9.9,392,.3), [11,300,900,.8,.15], ...win(12));
+  if(st.end === "luck") list.push([9.7,700,250,.8,.14], n(10.8,262,.5));
+  if(st.end === "surprise") list.push(n(10.2,330,.4), n(10.6,392,.4), n(11.9,262,2,.1,.3), n(11.9,330,2,.1,.4), n(11.9,392,2,.1,.5), n(12.4,523,1.5,.1,.2));
+  return list.sort((a,b) => a[0]-b[0]);
+}
+// Plays seconds from..to. viewAt(s) moves the camera; onFrame(s) updates anything else.
+function playStory(st, screen, sub, from, to, {custom, viewAt, onFrame, onDone, over}={}){
+  const list = cues(st).filter(c => c[0] >= from && c[0] < to);
+  let i = 0;
+  run(to-from, e => {
+    const s = from + e;
+    screen.innerHTML = picture(st, s, viewAt ? viewAt(s) : FULL, "The story playing", over ? over(s) : "");
+    const text = subtitleAt(st, s, custom);
+    if(sub && sub.textContent !== text) sub.textContent = text;
+    while(i < list.length && s >= list[i][0]) tone(...list[i++].slice(1));
+    if(onFrame) onFrame(s);
+  }, onDone);
+}
+
+/* === QUIZ: calm, no score. questions = [question, [[answer, reply, right?]]] === */
+function quiz(box, questions, onAll){
+  let left = questions.length;
+  questions.forEach(([q, answers], k) => {
+    const d = document.createElement('div');
+    d.className = 'quiz';
+    d.innerHTML = '<p></p><div class="answers"></div><div class="msg" aria-live="polite"></div>';
+    $('p', d).textContent = `${k+1}. ${q}`;
+    answers.forEach(([text, reply, right]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = text;
+      b.addEventListener('click', () => {
+        $('.msg', d).textContent = reply;
+        b.classList.add(right ? 'right' : 'tried');
+        if(right){ $$('button', d).forEach(o => o.disabled = true); if(!--left && onAll) onAll(); }
+      });
+      $('.answers', d).append(b);
+    });
+    box.append(d);
+  });
+}
+/* === TOP BAR: highlight the part on screen === */
+function trackParts(){
+  const links = $$('.topbar a[href^="#"]');
+  const mark = () => {
+    let now = null;
+    links.forEach(a => { if($(a.getAttribute('href')).getBoundingClientRect().top < innerHeight*.45) now = a; });
+    if(innerHeight + scrollY > document.documentElement.scrollHeight - 40) now = links[links.length-1];
+    links.forEach(a => { a.classList.toggle('here', a === now); if(a === now) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current'); });
+  };
+  addEventListener('scroll', mark, {passive:true}); mark();
+}
+const STORY_KEY = 'animlab.story';
+const DOT_STORY = {who:"ball", want:"star", block:"shelf", end:"clever", why:"", name:"", title:"", words:["","",""]};
+function loadStory(){ // anything missing or unknown falls back to Dot's story
+  const s = store.get(STORY_KEY) || {}, st = Object.assign({}, DOT_STORY, s);
+  if(!WHO[st.who]) st.who = "ball"; if(!WANT[st.want]) st.want = "star";
+  if(!BLOCK[st.block] || st.block === "none") st.block = "shelf"; if(!ENDS[st.end]) st.end = "clever"; if(!WHY[st.why]) st.why = "";
+  st.words = [0,1,2].map(i => String((s.words || [])[i] || ""));
+  st.name = String(st.name || ""); st.title = String(st.title || "");
+  return st;
+}
+/* ##### SHARED BLOCK END ##### */
+
+/* =========================================================
+   CAMERA: a view is [left, top, width, height] in the 800 x 450 world
+   ========================================================= */
+function viewAt(cx, cy, w){ // keeps the camera inside the world
+  const h = w*9/16;
+  return [Math.min(800-w, Math.max(0, cx-w/2)), Math.min(450-h, Math.max(0, cy-h/2)), w, h];
+}
+const sizeName = w => w > 560 ? "Wide shot" : w > 280 ? "Medium shot" : w > 130 ? "Close-up" : "Extreme close-up";
+const frameBox = v => `<path fill="#0d0c13" fill-opacity=".5" fill-rule="evenodd" d="M-60 -60 H860 V510 H-60 Z M${v[0]} ${v[1]} v${v[3]} h${v[2]} v${-v[3]} Z"/><rect x="${v[0]+3}" y="${v[1]+3}" width="${v[2]-6}" height="${v[3]-6}" rx="6" fill="none" stroke="#FFC53D" stroke-width="6"/>`;
+const MOMENT = 8.7; // Dot has missed the star and stops to think
+const dotAt = state(DOT_STORY, MOMENT);
+
+/* =========================================================
+   1. FOUR SHOTS
+   ========================================================= */
+const SHOT = {
+  wide:["Wide", 400,225,800, "<strong>Wide shot: where are we?</strong> We see the whole place. We understand how high the star is, and how small Dot is."],
+  medium:["Medium", 380,320,400, "<strong>Medium shot: what is happening?</strong> Dot is bigger now, with space around to move. The star is gone, so we look at Dot."],
+  close:["Close-up", 380,340,190, "<strong>Close-up: how does it feel?</strong> The face fills the picture. Nothing else can take our attention."],
+  extreme:["Extreme", 380,331,92, "<strong>Extreme close-up: one tiny detail.</strong> Use it rarely. It tells us, \"This matters a lot!\""]
+};
+let shot = "wide", cam = SHOT.wide.slice(1,4);
+function drawShots(){
+  const v = viewAt(...cam);
+  $('#shotMap').innerHTML = picture(DOT_STORY, MOMENT, FULL, "The whole place, with a box around what the camera sees", frameBox(v));
+  $('#shotScreen').innerHTML = picture(DOT_STORY, MOMENT, v, SHOT[shot][0] + " shot of Dot");
+  $('#shotNote').innerHTML = SHOT[shot][4];
+}
+choice($('#shotBox'), Object.keys(SHOT).map(k => [k, SHOT[k][0]]), shot, k => {
+  stop(); shot = k;
+  const from = cam.slice(), to = SHOT[k].slice(1,4);
+  run(.7, e => { cam = from.map((n,i) => tr(e, 0,n, .7,to[i])); drawShots(); });
+});
+
+/* =========================================================
+   2. HOLD THE CAMERA
+   ========================================================= */
+const free = {x:400, y:225, w:800};
+const inside = (v, x, y, r) => x-r > v[0] && x+r < v[0]+v[2] && y-r > v[1] && y+r < v[1]+v[3];
+const outside = (v, x, y, r) => x+r < v[0] || x-r > v[0]+v[2] || y+r < v[1] || y-r > v[1]+v[3];
+const D = {x:dotAt.h.x, y:dotAt.h.y-40}, S = dotAt.g;
+const JOBS = [
+  ["Show how far Dot is from the star.", v => inside(v,D.x,D.y,36) && inside(v,S.x,S.y,30) && v[2] < 640, "Yes! Both of them are in one picture, so we can see the distance."],
+  ["Show how Dot feels.", v => inside(v,D.x,D.y,18) && v[2] < 240, "Yes! Now the sad face is the most important thing."],
+  ["Show only the thing Dot wants.", v => inside(v,S.x,S.y,30) && outside(v,D.x,D.y,38) && v[2] < 420, "Yes! Now we see what Dot sees."]
+];
+$('#missions').innerHTML = JOBS.map(j => `<li>${j[0]}</li>`).join("");
+function drawFree(){
+  const v = viewAt(free.x, free.y, free.w);
+  free.x = v[0]+v[2]/2; free.y = v[1]+v[3]/2;
+  $('#playMap').innerHTML = picture(DOT_STORY, MOMENT, FULL, "The whole place", frameBox(v));
+  $('#playScreen').innerHTML = picture(DOT_STORY, MOMENT, v, "What the camera sees");
+  $('#playName').textContent = sizeName(free.w);
+  return v;
+}
+function moveCamera(){
+  const v = drawFree();
+  JOBS.forEach((j,i) => {
+    const li = $$('#missions li')[i];
+    if(j[1](v) && !li.classList.contains('done')){
+      li.classList.add('done');
+      $('#jobNote').textContent = $$('#missions li.done').length === 3 ? j[2] + " That is all three jobs. Keep exploring if you like." : j[2];
+    }
+  });
+}
+$('#zoom').addEventListener('input', e => { free.w = 800 * Math.pow(80/800, e.target.value/100); moveCamera(); });
+let grab = null;
+const mapPoint = e => { const r = $('#playMap').getBoundingClientRect(); return [(e.clientX-r.left)/r.width*800, (e.clientY-r.top)/r.height*450]; };
+$('#playMap').addEventListener('pointerdown', e => {
+  const [x, y] = mapPoint(e), v = viewAt(free.x, free.y, free.w);
+  if(!inside(v, x, y, 0)){ free.x = x; free.y = y; moveCamera(); } // a tap outside the box brings the camera there
+  grab = [x-free.x, y-free.y];
+  try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(err){}
+});
+$('#playMap').addEventListener('pointermove', e => {
+  if(!grab) return;
+  if(free.w > 780){ $('#jobNote').textContent = "The box fills the whole place. Zoom in first, then you can move it."; return; }
+  const [x, y] = mapPoint(e); free.x = x-grab[0]; free.y = y-grab[1]; moveCamera();
+});
+['pointerup','pointercancel'].forEach(n => $('#playMap').addEventListener(n, () => { grab = null; }));
+$('#playMap').addEventListener('keydown', e => {
+  const d = {ArrowLeft:[-20,0], ArrowRight:[20,0], ArrowUp:[0,-20], ArrowDown:[0,20]}[e.key];
+  if(d){ e.preventDefault(); free.x += d[0]; free.y += d[1]; moveCamera(); }
+});
+
+/* =========================================================
+   3. CAMERA ANGLE: a tiny 3D world. Dot is a ball of radius 1 standing on the floor.
+   ========================================================= */
+const RAD = Math.PI/180, LENS = 430;
+const BLOCKS = [[-7,-9,2.4,7],[5.4,-10,2.6,9],[-3.6,-15,2.6,10],[1.6,-17,3,7],[-9.5,-4,2,4],[7.4,-4.5,2,4.6]]; // x, z, width, height
+function drawAngle(deg){
+  const e = deg*RAD, far = tr(deg, -14,2.7, 0,4, 62,7.5), sin = Math.sin(e), cos = Math.cos(e);
+  const C = [0, 1+far*sin, far*cos];
+  const see = (x,y,z) => { const q = [x-C[0], y-C[1], z-C[2]], d = -q[1]*sin - q[2]*cos; return [400+q[0]/d*LENS, 225-(q[1]*cos - q[2]*sin)/d*LENS, d]; };
+  const poly = (pts, fill) => { const p = pts.map(a => see(...a)); return p.some(a => a[2] < .1) ? '' : `<polygon points="${p.map(a => a[0].toFixed(1)+','+a[1].toFixed(1)).join(' ')}" fill="${fill}"/>`; };
+  const horizon = 225 - LENS*Math.tan(e);
+  let out = `<rect width="800" height="450" fill="#2a2740"/><g fill="#5a5578">${[[90,50],[230,120],[350,40],[480,90],[620,50],[730,130]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3"/>`).join('')}</g><rect y="${Math.max(-5,horizon)}" width="800" height="900" fill="#1b1826"/>`;
+  const seg = (a, b) => { // floor line, cut off just in front of the camera
+    const da = see(...a)[2], db = see(...b)[2];
+    if(da < .15 && db < .15) return '';
+    if(da < .15 || db < .15){ const t = (.15-da)/(db-da), m = a.map((n,i) => n+(b[i]-n)*t); if(da < .15) a = m; else b = m; }
+    const p = see(...a), q = see(...b);
+    return `M${p[0].toFixed(1)} ${p[1].toFixed(1)} L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+  };
+  let grid = '';
+  for(let x=-24;x<=24;x+=2) grid += seg([x,0,-40],[x,0,8]);
+  for(let z=-40;z<=8;z+=2) grid += seg([-24,0,z],[24,0,z]);
+  out += `<path d="${grid}" stroke="#3a3650" stroke-width="2.5" fill="none"/>`;
+  [...BLOCKS].sort((a,b) => a[1]-b[1]).forEach(([x,z,w,h]) => {
+    const b = z-w, side = x > 0 ? x : x+w;
+    out += poly([[side,0,z],[side,h,z],[side,h,b],[side,0,b]], '#352f52');
+    if(C[1] > h) out += poly([[x,h,z],[x+w,h,z],[x+w,h,b],[x,h,b]], '#6a6192');
+    out += poly([[x,0,z],[x+w,0,z],[x+w,h,z],[x,h,z]], '#4a4370');
+  });
+  const ring = []; for(let i=0;i<28;i++){ const a = i/28*2*Math.PI; ring.push([1.02*Math.cos(a),0,.15+1.02*Math.sin(a)]); }
+  out += poly(ring, '#0d0c13');
+  const R = LENS/Math.sqrt(far*far-1);
+  out += `<circle cx="400" cy="225" r="${R}" fill="#FF5A4E"/>`;
+  // The face sits on the ball, so it turns with the camera. Dot looks up a little when the camera is high.
+  const tip = Math.max(0, e*.55);
+  const on = (az, el) => { const x = Math.sin(az)*Math.cos(el), y0 = Math.sin(el), z0 = Math.cos(az)*Math.cos(el); return [x, 1 + y0*Math.cos(tip)+z0*Math.sin(tip), z0*Math.cos(tip)-y0*Math.sin(tip)]; };
+  const mark = pts => pts.map((p,i) => { const s = see(...on(...p)); return (i ? 'L' : 'M')+s[0].toFixed(1)+' '+s[1].toFixed(1); }).join('');
+  const disc = (az, el, r) => { const pts = []; for(let i=0;i<18;i++){ const a = i/18*2*Math.PI; pts.push([az+r*Math.cos(a), el+r*Math.sin(a)]); } return mark(pts)+'Z'; };
+  const lip = []; for(let i=-6;i<=6;i++) lip.push([i*.045, -.3]);
+  out += `<path d="${disc(-.33,.16,.14)}${disc(.33,.16,.14)}" fill="${INK}"/><path d="${mark(lip)}" fill="none" stroke="${INK}" stroke-width="${R*.09}" stroke-linecap="round"/>`;
+  $('#angleScreen').innerHTML = `<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Dot seen from the camera">${out}</svg>`;
+  // Side view: where the camera is
+  const k = 18, dx = 100, fy = 176, cx = dx+C[2]*k, cy = Math.min(fy-19, fy-C[1]*k);
+  $('#angleSide').innerHTML = `<svg viewBox="0 0 340 190" role="img" aria-label="Side view of Dot and the camera"><path d="M-200 ${fy} H540" stroke="#77728f" stroke-width="3"/><path d="M${cx} ${cy} L${dx} ${fy-2*k-4} L${dx} ${fy} Z" fill="#FFC53D" opacity=".18"/><circle cx="${dx}" cy="${fy-k}" r="${k}" fill="#FF5A4E"/><circle cx="${dx+10}" cy="${fy-k-4}" r="3.5" fill="${INK}"/>`+
+    `<g transform="translate(${cx} ${cy}) rotate(${-deg})"><rect x="6" y="-12" width="34" height="24" rx="5" fill="#F4F1EA"/><path d="M8 0 L-6 -9 V9 Z" fill="#F4F1EA"/></g></svg>`;
+  const low = deg < -4, high = deg > 14;
+  $('#angleName').textContent = low ? "Low angle" : high ? "High angle" : "Eye level";
+  const text = low ? "<strong>Low angle: big and strong.</strong> We look up, so Dot towers over us. Good for heroes, and for scary dragons."
+    : high ? "<strong>High angle: small and alone.</strong> We look down, with a lot of empty floor around Dot. Good when a hero feels lost."
+    : "<strong>Eye level: an equal.</strong> We are beside Dot, like a friend. Most shots use this one.";
+  if($('#angleNote').dataset.t !== text){ $('#angleNote').dataset.t = text; $('#angleNote').innerHTML = text; }
+}
+$('#angle').addEventListener('input', e => drawAngle(+e.target.value));
+
+/* =========================================================
+   4. ORDER: the same face around a different middle shot
+   ========================================================= */
+const plain = inner => `<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Shot"><rect width="800" height="450" fill="#2a2740"/><path d="M0 330 Q140 260 300 310 T620 290 T800 310 V450 H0 Z" fill="#322e4c"/>${inner}</svg>`;
+const FACE = plain(person("ball", {x:400, y:415, sx:4.4, sy:4.4, mood:"flat", gaze:[5,-1]}));
+const MIDDLE = {
+  star:["A shining star", plain(`<g stroke="#FFC53D" stroke-width="7" stroke-linecap="round" opacity=".6"><path d="M400 62 V30 M400 388 V420 M237 225 H200 M563 225 H600 M285 110 L262 87 M515 110 L538 87 M285 340 L262 363 M515 340 L538 363"/></g>${thing("star",400,225,3.6)}`), "Many people say Dot looks <strong>hopeful</strong>."],
+  dragon:["A dragon, wide awake", plain(`<g transform="translate(-640 -535) scale(2.25)">${dragon(500,1)}</g>`), "Many people say Dot looks <strong>scared</strong>."],
+  plate:["An empty plate", plain(`<rect y="300" width="800" height="150" fill="#7d5334"/><ellipse cx="400" cy="315" rx="225" ry="62" fill="#F4F1EA"/><ellipse cx="400" cy="308" rx="155" ry="37" fill="#d9d4c8"/><g fill="#c9824a"><circle cx="350" cy="305" r="7"/><circle cx="378" cy="318" r="5"/><circle cx="442" cy="302" r="6"/><circle cx="465" cy="314" r="4"/></g>`), "Many people say Dot looks <strong>hungry</strong>, or a bit sad."]
+};
+let middle = "star";
+const tried = new Set();
+const trio = () => [FACE, MIDDLE[middle][1], FACE];
+function restOrder(){
+  $('#orderScreen').innerHTML = FACE;
+  $('#orderSub').textContent = "Shot 1: Dot looks at something.";
+  $('#trio').innerHTML = trio().map((p,i) => `<div class="thumb">${p}<span>${i+1}</span></div>`).join("");
+}
+choice($('#orderBox'), Object.keys(MIDDLE).map(k => [k, MIDDLE[k][0]]), middle, k => { stop(); middle = k; restOrder(); });
+playButton($('#orderPlay'), () => {
+  let last = -1;
+  const sound = {star:[[784,784],[1175,1175]], dragon:[[90,60],[98,65]], plate:[[294,294],[247,247]]}[middle];
+  run(7.5, s => {
+    const i = Math.min(2, Math.floor(s/2.5));
+    if(i === last) return;
+    last = i;
+    $('#orderScreen').innerHTML = trio()[i];
+    $('#orderSub').textContent = ["Shot 1: Dot looks at something.", `Shot 2: ${MIDDLE[middle][0].toLowerCase()}.`, "Shot 3: Dot again. How does Dot feel?"][i];
+    $$('#trio .thumb').forEach((t,k) => t.classList.toggle('here', k === i));
+    if(i === 1) sound.forEach(n => tone(n[0], n[1], 1.6, .14, .05)); else tone(262, 262, .8, .1, .05);
+  }, () => {
+    tried.add(middle);
+    $('#orderNote').innerHTML = MIDDLE[middle][2] + (tried.size < 3 ? " Now change the middle shot and play it again."
+      : " But look at shots 1 and 3. <strong>It is always exactly the same picture of Dot!</strong> Our brain joins the shots and adds the feeling. Film makers call this the Kuleshov effect, after Lev Kuleshov, who tested it with real films about 100 years ago.");
+  });
+}, restOrder);
+
+/* =========================================================
+   5. YOUR STORYBOARD: six panels made from your story
+   ========================================================= */
+const story = loadStory(), hasStory = !!store.get(STORY_KEY), BOARD_KEY = 'animlab.board';
+const N = nameOf(story), W = words(story), THE = WANT[story.want].the;
+const IDEA_PIC = { clever:{shelf:11.75, gap:11.5, dragon:11.1, box:10.85}[story.block], friend:11.45, luck:10.2, surprise:10.9 }[story.end];
+// name, tip, words, still picture (second in the film), and which seconds of the film it covers
+const PANELS = [
+  ["The place", `Where are we? Help us see the whole place, and where ${THE} is.`, `${N} is on the way.`, 1.4, 0, 1.6],
+  ["The wish", `What does ${N} want? You could point the camera at ${THE}.`, story.words[0] || W.begin, 2.4, 1.6, 3.5],
+  ["The first try", "What is happening? Big moves need space around them.", story.words[1] || W.middle, TRY_PIC[story.block], 3.5, 7.35],
+  ["The low moment", `How does ${N} feel? Which shot shows feelings best?`, W.low, 8.6, 7.35, 9],
+  ["Something changes", "Make sure we can see what is new.", {clever:`${N} has an idea!`, friend:"Someone is coming to help.", luck:"Something strange happens.", surprise:"Someone else is here."}[story.end], IDEA_PIC, 9, 12.3],
+  ["The ending", "What should we remember: the face, or the whole place?", story.words[2] || W.end, 13.9, 12.3, 14]
+];
+const fresh = () => ({shot:"wide", focus:"hero", hold:2.5, blank:false, ink:[]});
+const board = PANELS.map((_,i) => {
+  const s = (store.get(BOARD_KEY) || [])[i] || {}, p = Object.assign(fresh(), s);
+  if(!["wide","medium","close"].includes(p.shot)) p.shot = "wide";
+  if(p.focus !== "thing") p.focus = "hero";
+  if(![1.5,2.5,4].includes(p.hold)) p.hold = 2.5;
+  if(!Array.isArray(p.ink)) p.ink = [];
+  return p;
+});
+const saveBoard = () => { if(!store.set(BOARD_KEY, board)) $('#saved').textContent = "This browser is not saving (it may be in private mode, or full). Your storyboard will be here until you close the page."; };
+let at = 0, drawing = false, pen = "#F4F1EA";
+function panelView(p, s){ // where the camera is at second s
+  if(p.shot === "wide") return FULL;
+  const {h, g} = state(story, s), close = p.shot === "close";
+  return p.focus === "thing" ? viewAt(g.x, g.y, close ? 170 : 360) : viewAt(h.x, h.y - (story.who === "robot" ? 50 : 42), close ? 205 : 400);
+}
+const inkSvg = p => `<svg class="ink" viewBox="0 0 800 450" aria-hidden="true">${p.ink.map(l => `<polyline points="${l.p.join(' ')}" fill="none" stroke="${l.c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;
+const panelSvg = i => { const p = board[i], s = PANELS[i][3]; return (p.blank ? '<svg viewBox="0 0 800 450" aria-hidden="true"><rect width="800" height="450" fill="#3a3650"/></svg>' : picture(story, s, panelView(p, s), PANELS[i][0])) + inkSvg(p); };
+
+$('#panels').innerHTML = PANELS.map((p,i) => `<button type="button" class="thumb" aria-label="Panel ${i+1}: ${p[0]}"></button>`).join("");
+const drawThumb = i => { $$('#panels .thumb')[i].innerHTML = panelSvg(i) + `<span>${i+1}</span>`; };
+const markThumb = i => $$('#panels .thumb').forEach((b,k) => { b.classList.toggle('here', k === i); b.setAttribute('aria-pressed', k === i); });
+function drawBoard(){
+  $('#boardScreen').innerHTML = panelSvg(at);
+  $('#boardSub').textContent = PANELS[at][2];
+  markThumb(at);
+}
+const pickSize = choice($('#sizeBox'), [["wide","Wide"],["medium","Medium"],["close","Close-up"]], "wide", v => edit('shot', v));
+const pickFocus = choice($('#focusBox'), [["hero",N],["thing",cap1(THE)]], "hero", v => edit('focus', v));
+const pickHold = choice($('#holdBox'), [["1.5","Short"],["2.5","Medium"],["4","Long"]], "2.5", v => edit('hold', +v));
+const pickPaper = choice($('#paperBox'), [["no","My story"],["yes","Blank paper"]], "no", v => edit('blank', v === "yes"));
+choice($('#penBox'), [["#F4F1EA","White"],["#FFC53D","Yellow"],["#6EE7B7","Green"]], pen, v => { pen = v; });
+function edit(key, v){ stop(); board[at][key] = v; saveBoard(); drawThumb(at); select(at); }
+function select(i){
+  at = i;
+  const p = board[i];
+  pickSize(p.shot); pickFocus(p.focus); pickHold(String(p.hold)); pickPaper(p.blank ? "yes" : "no");
+  $('#focusRow').hidden = p.shot === "wide"; // a wide shot always shows everything
+  $('#panelName').textContent = `Panel ${i+1}: ${PANELS[i][0]}`;
+  $('#panelTip').textContent = PANELS[i][1];
+  $('#undo').disabled = $('#wipe').disabled = !p.ink.length;
+  drawBoard();
+}
+$$('#panels .thumb').forEach((b,i) => b.addEventListener('click', () => { stop(); select(i); }));
+
+/* Drawing with a finger or pencil */
+setOn($('#drawBtn'), false);
+function setDrawing(on){ drawing = on; setOn($('#drawBtn'), on); $('#tools').hidden = !on; $('#boardScreen').classList.toggle('drawing', on); }
+$('#drawBtn').addEventListener('click', () => { stop(); setDrawing(!drawing); });
+let line = null;
+const inkPoint = e => { const r = $('#boardScreen').getBoundingClientRect(); return [Math.round((e.clientX-r.left)/r.width*800), Math.round((e.clientY-r.top)/r.height*450)]; };
+const drawInk = () => { $('#boardScreen .ink').outerHTML = inkSvg(board[at]); };
+$('#boardScreen').addEventListener('pointerdown', e => {
+  if(!drawing || line) return; // the first finger draws; others are ignored
+  stop();
+  const [x, y] = inkPoint(e);
+  line = {id:e.pointerId, c:pen, p:[x, y, x+1, y]};
+  board[at].ink.push({c:line.c, p:line.p}); drawInk();
+  try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(err){}
+});
+$('#boardScreen').addEventListener('pointermove', e => {
+  if(!line || e.pointerId !== line.id) return;
+  const [x, y] = inkPoint(e), n = line.p.length;
+  if(Math.hypot(x-line.p[n-2], y-line.p[n-1]) < 5) return;
+  line.p.push(x, y); drawInk();
+});
+['pointerup','pointercancel'].forEach(n => $('#boardScreen').addEventListener(n, e => { if(line && e.pointerId === line.id){ line = null; saveBoard(); drawThumb(at); select(at); } }));
+$('#undo').addEventListener('click', () => { stop(); board[at].ink.pop(); saveBoard(); drawThumb(at); select(at); });
+$('#wipe').addEventListener('click', () => { stop(); board[at].ink = []; saveBoard(); drawThumb(at); select(at); });
+
+/* Friendly notes about the choices, after watching */
+function boardAdvice(){
+  const shots = board.map(p => p.shot), kinds = new Set(shots).size;
+  if(kinds === 1) return "Every panel is the same kind of shot. <strong>Try changing one.</strong> Which moment has the strongest feeling? Move closer there, then play it again.";
+  if(!shots.includes("wide")) return `You have no wide shot, so we may not know where ${safe(N)} is. <strong>Try one wide shot</strong> near the start.`;
+  if(shots[3] === "wide") return `Your shots change, so the film feels alive. <strong>One idea:</strong> move closer in panel 4, so we can see how ${safe(N)} feels.`;
+  if(board.every(p => p.hold === board[0].hold)) return "Good mix of shots! <strong>Now try the timing.</strong> Hold a quiet moment for longer and an action for less time.";
+  return "You used different shots and different timing. <strong>That is real storyboarding.</strong> Change anything you like and compare.";
+}
+const finish = () => { $('#boardNote').innerHTML = boardAdvice(); };
+playButton($('#animatic'), () => {
+  setDrawing(false);
+  let last = -1;
+  const ends = []; board.reduce((t,p,i) => ends[i] = t + p.hold, 0);
+  const chord = [[196,294],[247,370],[294,392],[175,220],[262,392],[196,392]];
+  run(ends[5], s => {
+    const i = Math.max(0, ends.findIndex(t => s < t)); // past the last end only at the final instant
+    const k = s >= ends[5] ? 5 : i;
+    if(k === last) return;
+    last = k;
+    $('#boardScreen').innerHTML = panelSvg(k); $('#boardSub').textContent = PANELS[k][2]; markThumb(k);
+    chord[k].forEach(p => tone(p, p, board[k].hold, .11, .06));
+  }, finish);
+}, drawBoard);
+playButton($('#finished'), () => {
+  setDrawing(false);
+  let last = -1;
+  const panelAt = s => Math.max(0, PANELS.findIndex(p => s < p[5]) < 0 ? 5 : PANELS.findIndex(p => s < p[5]));
+  playStory(story, $('#boardScreen'), null, 0, T.done, {
+    viewAt:s => panelView(board[panelAt(s)], s),
+    onFrame:s => { const k = panelAt(s); if(k !== last){ last = k; markThumb(k); $('#boardSub').textContent = PANELS[k][2]; } },
+    onDone:finish
+  });
+}, drawBoard);
+
+/* =========================================================
+   6. QUIZ
+   ========================================================= */
+quiz($('#quizBox'), [
+  ["You want us to see that the robot is sad. Which shot helps most?", [
+    ["A wide shot of the whole city", "Not yet. The robot's face would be tiny."],
+    ["A close-up of the robot's face", "Yes! In a close-up, the face is all we look at.", true],
+    ["A medium shot of the robot's back", "Not yet. Can we see the face from there?"]]],
+  ["The camera is near the floor, looking up at a dragon. How does the dragon seem?", [
+    ["Big and powerful", "Yes! That is a low angle. We feel small next to it.", true],
+    ["Small and lost", "Not quite. That happens when the camera is high and looks down."],
+    ["The same as at eye level", "Not quite. Go back to part 3 and slide the camera down to the floor."]]],
+  ["We see a calm face, then a birthday cake, then the same calm face. What do most people think?", [
+    ["The person is asleep", "Not quite. Think about how our brain joins the shots."],
+    ["The two shots have nothing to do with each other", "Not quite. Our brain looks for a link between shots."],
+    ["The person wants some cake", "Yes! The order of the shots gives the face a meaning.", true]]]
+], () => { $('#after').hidden = false; });
+
+if(hasStory){ $('#boardLead').textContent = `This is your story from Module 01: "${story.title.trim() || cap1(`${N} and ${THE}`)}". Every panel starts as a wide shot. Change the shots so each moment looks the way you want.`; }
+else { $('#boardLead').innerHTML = 'This is Dot\'s story. (To use your own, make one in <a href="story-lab.html#make">Module 01</a> first.) Every panel starts as a wide shot. Change the shots so each moment looks the way you want.'; }
+soundSwitch($('#sound'));
+drawShots(); drawFree(); drawAngle(0); restOrder();
+PANELS.forEach((_,i) => drawThumb(i)); select(0); trackParts();
+})();
+</script>
+</body>
+</html>

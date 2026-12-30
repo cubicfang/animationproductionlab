@@ -11,6 +11,11 @@ Deployed by Netlify from `main` (static files, no build step).
   `overview-lab.html` is a slide deck (fixed 16:9 stage, built with the
   `frontend-slides` skill). Later modules are scrolling pages in the style of
   the sibling `geometrylearninglab` project, so they work in portrait.
+- `story-lab.html` and `camera-lab.html` contain an identical SHARED BLOCK of
+  JavaScript (buttons, sound, characters, story film, quiz) and near-identical
+  CSS. Change both files together. New modules can start from a copy.
+- Saved on the device (localStorage): `animlab.story` (Module 01, reused by
+  Module 02), `animlab.board` (Module 02), `animlab.sound`.
 
 ## Rules
 - Plain HTML/CSS/JS, no libraries. Fonts: Baloo 2, Nunito Sans, JetBrains Mono.
