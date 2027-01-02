@@ -11,11 +11,12 @@ Deployed by Netlify from `main` (static files, no build step).
   `overview-lab.html` is a slide deck (fixed 16:9 stage, built with the
   `frontend-slides` skill). Later modules are scrolling pages in the style of
   the sibling `geometrylearninglab` project, so they work in portrait.
-- `story-lab.html` and `camera-lab.html` contain an identical SHARED BLOCK of
-  JavaScript (buttons, sound, characters, story film, quiz) and near-identical
-  CSS. Change both files together. New modules can start from a copy.
-- Saved on the device (localStorage): `animlab.story` (Module 01, reused by
-  Module 02), `animlab.board` (Module 02), `animlab.sound`.
+- The scrolling labs (story, camera, timing, principles) share identical CSS and
+  a SHARED BLOCK of JavaScript (buttons, sliders, sound, characters, story film,
+  studio, quiz). Edit it in `story-lab.html`, then run `node tools/sync-shared.js`.
+- Saved on the device (localStorage): `animlab.look` (studio choices, used by all
+  scrolling labs), `animlab.sound`, `animlab.story` (Module 01, reused by 02),
+  `animlab.board` (02), `animlab.flipbook` (03), `animlab.show` (04).
 
 ## Rules
 - Plain HTML/CSS/JS, no libraries. Fonts: Baloo 2, Nunito Sans, JetBrains Mono.
@@ -30,10 +31,13 @@ Deployed by Netlify from `main` (static files, no build step).
   = on/off; grey outline = helper (start over, close). A Play button must show
   that it is running ("■ Stop" with a filling bar).
 - Touch first: large tap targets, nothing that depends on hover.
+- Give every experiment several things to customize (the learner asked for this):
+  choices, sliders and a "Surprise me" button, with visibly different results.
 - Running example: Dot, a ball who wants a star on a high shelf.
 - Do not put the learner's name or personal details in this repo.
 
 ## Checking
 - `node tools/check-lab.js labs/<file>.html index.html`
+- `node tools/sync-shared.js --check`
 - `node tools/serve.js`, then open `http://127.0.0.1:8765/` (stop it afterwards).
 - Commit or push only when asked. A push to `main` goes live.
